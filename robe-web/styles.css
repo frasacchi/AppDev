@@ -834,7 +834,9 @@ main#main, .shop-home { isolation: isolate; }
 .brand-harrods .brand-name { font-family: Cinzel, Georgia, serif; color: #00483A; letter-spacing: 0.12em; }
 .brand-zara .brand-name { font-family: "Bodoni Moda", Didot, serif; letter-spacing: -0.04em; }
 .brand-selfridges .brand-name { font-family: Jost, Arial, sans-serif; font-weight: 700; background: #FFE14D; color: #111; display: inline-block; padding: 0 14px; border-radius: 8px; }
+.brand-liberty .brand-name { font-family: "Bodoni Moda", Didot, serif; font-weight: 700; color: #3D1E5A; letter-spacing: 0.16em; }
 :root[data-theme="dark"] .brand-harrods .brand-name { color: #E2B85C; }
+:root[data-theme="dark"] .brand-liberty .brand-name { color: #D9C2EA; }
 @media (prefers-reduced-motion: reduce) { .town-pin, .town-building, .town-glow.on, .town-door.on .town-hit, .town-door:focus-visible .town-hit { animation: none; } .town-frame { transition: none; } }
 
 /* ---------- How it works and Why Robe: one family of storybook scenes ---------- */

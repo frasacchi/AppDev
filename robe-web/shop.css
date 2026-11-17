@@ -180,6 +180,7 @@ body[data-page="shop"] { min-height: 100svh; }
 body[data-brand-page="harrods"] { --bg: #F6F1E4; --bg-raised: #FFFDF7; --text: #1E2B24; --muted: #6B6452; --card-text: #1E2B24; --card-muted: #6B6452; --line: rgba(197, 160, 90, 0.45); --robe-grape: #00483A; --brand-bar: #00483A; --brand-on-bar: #CDA864; --brand-rule: #C5A05A; }
 body[data-brand-page="zara"] { --bg: #FFFFFF; --bg-raised: #EDEBE8; --text: #000000; --muted: #5E5E5E; --card-text: #000000; --card-muted: #5E5E5E; --line: rgba(0, 0, 0, 0.18); --robe-grape: #000000; --brand-bar: #000000; --brand-on-bar: #FFFFFF; --brand-rule: #000000; }
 body[data-brand-page="selfridges"] { --bg: #FFFBE6; --bg-raised: #FFFFFF; --text: #111111; --muted: #5C5640; --card-text: #111111; --card-muted: #5C5640; --line: rgba(255, 214, 10, 0.6); --robe-grape: #111111; --brand-bar: #FFE14D; --brand-on-bar: #111111; --brand-rule: #FFD60A; }
+body[data-brand-page="liberty"] { --bg: #F1EAF6; --bg-raised: #FBF8FD; --text: #24132F; --muted: #66566F; --card-text: #24132F; --card-muted: #66566F; --line: rgba(138, 90, 158, 0.45); --robe-grape: #3D1E5A; --brand-bar: #3D1E5A; --brand-on-bar: #F3E8F7; --brand-rule: #8A5A9E; }
 body[data-brand-page] { background: var(--bg); color: var(--text); }
 body[data-brand-page] .shop-top { background: var(--brand-bar); }
 body[data-brand-page="selfridges"] .shop-mark img { filter: invert(1); }
@@ -192,6 +193,7 @@ body[data-brand-page="selfridges"] .shop-top .theme-toggle { color: #111; border
 body[data-brand-page="harrods"] .brand-owner-name { font-family: Cinzel, Georgia, serif; letter-spacing: 0.12em; }
 body[data-brand-page="zara"] .brand-owner-name { font-family: "Bodoni Moda", Didot, serif; letter-spacing: -0.04em; font-size: 32px; }
 body[data-brand-page="selfridges"] .brand-owner-name { font-family: Jost, Arial, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+body[data-brand-page="liberty"] .brand-owner-name { font-family: "Bodoni Moda", Didot, serif; font-weight: 700; letter-spacing: 0.16em; }
 
 /* Checkout on the website (shop.js checkoutPage) and the delivery picker (pickup.js). */
 .checkout-steps { display: flex; gap: 8px; list-style: none; margin: 8px 0 20px; padding: 0; counter-reset: step; }
