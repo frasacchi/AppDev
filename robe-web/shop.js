@@ -199,17 +199,17 @@
 
     // The shops, as buildings in an illustrated town: tap one to walk in.
     if (window.RobeTown) {
-      page.appendChild(title("Robe Town", "The shops on Robe. Tap a shop to walk in."));
+      page.appendChild(title("Robe Town", "The shops on Robe. Tap a shop to walk in, or catch the bus to every piece."));
       const town = el("div");
       page.appendChild(town);
-      window.RobeTown.mount(town, (key) => { location.hash = `#/shop/${key}`; });
+      window.RobeTown.mount(town, (key) => { location.hash = `#/shop/${key}`; }, () => { location.hash = "#/search"; });
     }
     return page;
   }
 
   // Premium shops that chose it dress their item pages in their own colours: the page, text,
   // buttons and bar, and their name on a card in their colours (the apps' ShopBrand.itemPagesInColours).
-  const BRAND_ITEM_PAGES = ["harrods", "zara", "selfridges"];
+  const BRAND_ITEM_PAGES = ["harrods", "zara", "selfridges", "liberty"];
   function brandOf(piece) {
     const shops = window.RobeTown && window.RobeTown.SHOPS;
     const key = shops && Object.keys(shops).find((k) => shops[k].owner === piece.owner.name);
@@ -501,6 +501,10 @@
     page.appendChild(title("Check out", pieces.length === 1 ? "One piece, ten days." : `${pieces.length} pieces, rented together for ten days.`));
     const STEPS = ["Delivery", "Cleaning", "Pay"];
     let step = 0, cleaning = true, consent = false;
+    // The fox's voucher, if she's left one that's still to use: 20% off the rent, ticked to start with.
+    const V = window.RobeVoucher, voucher = V && V.usable();
+    let useVoucher = !!voucher;
+    const money = V ? V.money : (n) => String(n);
     const bar = el("ol", "checkout-steps");
     const body = el("div", "checkout-body");
     const nav = el("div", "checkout-nav");
@@ -509,6 +513,8 @@
     const rent = () => pieces.reduce((s, p) => s + p.rent, 0);
     const cleaningCost = () => (cleaning ? CLEANING_FEE * pieces.length : 0);
     const deposits = () => pieces.reduce((s, p) => s + p.deposit, 0);
+    const discount = () => (useVoucher && voucher ? V.discount(rent()) : 0);
+    const charged = () => rent() + cleaningCost() - discount();
 
     function draw() {
       bar.replaceChildren(...STEPS.map((name, i) => {
@@ -554,8 +560,17 @@
         const lines = el("dl", "checkout-lines");
         pieces.forEach((p) => lines.append(el("dt", "", `${p.title} · ${p.size}`), el("dd", "", `£${p.rent}`)));
         if (cleaning) lines.append(el("dt", "", `Partner cleaning × ${pieces.length}`), el("dd", "", `£${cleaningCost()}`));
-        lines.append(el("dt", "checkout-total", "Charged now"), el("dd", "checkout-total", `£${rent() + cleaningCost()}`));
+        if (useVoucher) lines.append(el("dt", "checkout-voucher", `The fox's voucher, ${V.PERCENT}% off the rent`), el("dd", "checkout-voucher", `−£${money(discount())}`));
+        lines.append(el("dt", "checkout-total", "Charged now"), el("dd", "checkout-total", `£${money(charged())}`));
         lines.append(el("dt", "", "Deposits, held on your card, not charged"), el("dd", "", `£${deposits()}`));
+        if (voucher) {
+          const vl = el("label", "checkout-check checkout-voucher-pick");
+          const vbox = el("input");
+          Object.assign(vbox, { type: "checkbox", checked: useVoucher });
+          vbox.addEventListener("change", () => { useVoucher = vbox.checked; draw(); });
+          vl.append(vbox, el("span", "", `Use the fox's voucher (${voucher.code}): ${V.PERCENT}% off the rent of this rental. It can be used once.`));
+          box.appendChild(vl);
+        }
         box.appendChild(lines);
         if (pickup) box.appendChild(el("p", "pickup-hint", `Delivered to ${pickup.name}, ${pickup.address}. Your ten days start when you collect it.`));
         const label = el("label", "checkout-check");
@@ -565,7 +580,7 @@
         box.appendChild(label);
         box.appendChild(el("p", "checkout-demo", "Robe is in testing: this is a demo payment. No card is charged and no card details are asked for."));
         body.replaceChildren(box);
-        const pay = el("button", "qv-cta", `Pay £${rent() + cleaningCost()}`);
+        const pay = el("button", "qv-cta", `Pay £${money(charged())}`);
         pay.type = "button";
         pay.disabled = !consent;
         agree.addEventListener("change", () => { consent = agree.checked; pay.disabled = !consent; });
@@ -577,12 +592,15 @@
               id: "ROBE-" + Math.random().toString(36).slice(2, 7).toUpperCase(),
               at: new Date().toISOString(),
               pieces: pieces.map((p) => p.id),
-              charged: rent() + cleaningCost(),
+              charged: charged(),
+              voucher: useVoucher ? voucher.code : null,
+              discount: discount(),
               deposits: deposits(),
               cleaning,
               pickup,
             };
             keep("robeOrders", [order, ...loadOrders()]);
+            if (order.voucher) V.redeem(order.id);
             bag = [];
             keep("robeBag", bag);
             updateBagCount();
@@ -600,7 +618,7 @@
       bar.replaceChildren();
       nav.replaceChildren();
       const done = el("section", "checkout-card checkout-done");
-      done.append(el("h3", "", "It's on its way"), el("p", "", `Order ${order.id}. £${order.charged} paid; £${order.deposits} in deposits held on your card.`));
+      done.append(el("h3", "", "It's on its way"), el("p", "", `Order ${order.id}. £${money(order.charged)} paid${order.voucher ? `, with £${money(order.discount)} off from the fox's voucher` : ""}; £${order.deposits} in deposits held on your card.`));
       if (order.pickup) done.appendChild(el("p", "pickup-hint", `The owners post it to ${order.pickup.name}. We'll tell you when it's ready to collect.`));
       const see = el("a", "qv-cta", "See your rentals");
       see.href = "#/profile";
@@ -647,7 +665,11 @@
     const rent = pieces.reduce((s, p) => s + p.rent, 0);
     const deposits = pieces.reduce((s, p) => s + p.deposit, 0);
     const summary = el("aside", "bag-summary");
-    summary.innerHTML = `<h3>Summary</h3><dl><dt>Rent, ten days</dt><dd>£${rent}</dd><dt>Deposits held</dt><dd>£${deposits}</dd></dl>`
+    const V = window.RobeVoucher, voucher = V && V.usable();
+    summary.innerHTML = `<h3>Summary</h3><dl><dt>Rent, ten days</dt><dd>£${rent}</dd>`
+      + (voucher ? `<dt class="checkout-voucher">The fox's voucher, ${V.PERCENT}% off the rent</dt><dd class="checkout-voucher">−£${V.money(V.discount(rent))}</dd>` : "")
+      + `<dt>Deposits held</dt><dd>£${deposits}</dd></dl>`
+      + (voucher ? `<p class="bag-voucher">The fox left you ${voucher.code}. It comes off at checkout, once.</p>` : "")
       + "<p>Deposits are held on your card, not charged, and released once each piece is back and checked.</p>";
     const checkout = el("a", "qv-cta", "Check out");
     checkout.href = "#/checkout";
@@ -662,9 +684,22 @@
     const page = el("div", "shop-page");
     page.appendChild(title("Profile"));
     const card = el("section", "profile-card");
-    card.innerHTML = '<div class="profile-kicker">Demo account</div><h3>Robe Rewards</h3>'
-      + "<p>Every 3 rentals returned in good condition earn 50% off the rent of your next one.</p>";
+    // The comic splash from the home page. The demo account keeps no count of returned
+    // rentals, so the stamps are shown empty rather than invented.
+    card.className = "comic comic-bare";
+    card.innerHTML = '<div class="story-grid story-why"><div class="story-card splash comic-in" data-sfx="Wow!">'
+      + '<div class="splash-copy"><h3>Robe Rewards</h3>'
+      + '<p class="shout" aria-hidden="true">Rent 3. Next one <b>50% off!</b></p>'
+      + '<ol class="stamps" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>50% off</li></ol>'
+      + "<p>Every 3 rentals returned in good condition earn 50% off the rent of your next one.</p></div></div></div>";
     page.appendChild(card);
+    const fox = window.RobeVoucher && window.RobeVoucher.get();
+    if (fox) {
+      const v = el("section", "profile-card profile-voucher");
+      v.append(el("div", "profile-kicker", "A gift from the fox"), el("h3", "", `${fox.percent}% off one rental · ${fox.code}`),
+        el("p", "", fox.used ? `Used on order ${fox.usedOn}.` : "Ready to use: it comes off the rent at checkout, once."));
+      page.appendChild(v);
+    }
     // Orders placed on the website (this browser).
     const orders = loadOrders();
     if (orders.length) {
@@ -684,7 +719,7 @@
         const text = el("div", "bag-text");
         text.append(el("div", "piece-brand", `${o.id} · ${new Date(o.at).toLocaleDateString("en-GB")}`),
           el("strong", "", o.pieces.map((id) => (byId(id) || {}).title).filter(Boolean).join(", ")),
-          el("span", "", `Paid · being posted${o.pickup ? ` to ${o.pickup.name}` : ""} · £${o.charged}`));
+          el("span", "", `Paid · being posted${o.pickup ? ` to ${o.pickup.name}` : ""} · £${window.RobeVoucher ? window.RobeVoucher.money(o.charged) : o.charged}${o.voucher ? " · fox voucher" : ""}`));
         li.appendChild(text);
         ul.appendChild(li);
       });

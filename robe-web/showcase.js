@@ -14,19 +14,20 @@
     { name: "Zara", area: "Regent Street", shop: true },
     { name: "Sophie Laurent", area: "Camden" },
     { name: "Selfridges", area: "Oxford Street", shop: true },
+    { name: "Liberty", area: "Regent Street", shop: true },
   ];
 
   // title, brand, size, category, colour, rent (£), owner, favourites, photos
   const SEEDS = [
     ["Scarlet maxi gown", "Self-Portrait", "UK 10 / M", "gowns", "Red", 45, 2, 41, 3],
     ["Polka dot midi dress", "Reformation", "UK 8 / S", "dresses", "Black", 22, 0, 12, 4],
-    ["Daisy print tea dress", "Ghost", "UK 12 / M", "dresses", "White", 18, 2, 9, 4],
+    ["Daisy print tea dress", "Ghost", "UK 12 / M", "dresses", "White", 18, 6, 9, 4],
     ["Chunky knit jumper", "Zara", "UK 10 / M", "knitwear", "Green", 12, 3, 6, 3],
     ["Black satin evening gown", "Needle & Thread", "UK 8 / S", "gowns", "Black", 55, 1, 57, 3],
     ["Striped sundress", "& Other Stories", "UK 10 / M", "dresses", "Pink", 16, 0, 4, 3],
     ["Checked wool blazer", "Massimo Dutti", "UK 12 / M", "jackets", "Beige", 20, 1, 18, 3],
     ["Lilac long-sleeve midi", "Rixo", "UK 6 / XS", "dresses", "Lilac", 28, 2, 23, 3],
-    ["Floral chiffon gown", "Needle & Thread", "UK 14 / L", "gowns", "Coral", 38, 2, 30, 4],
+    ["Floral chiffon gown", "Needle & Thread", "UK 14 / L", "gowns", "Coral", 38, 6, 30, 4],
     ["Red cashmere jumper", "Uniqlo", "UK 10 / M", "knitwear", "Red", 10, 2, 7, 3],
     ["Burgundy skater dress", "Zara", "UK 10 / M", "dresses", "Burgundy", 14, 3, 3, 3],
     ["Navy tailored blazer", "Reiss", "UK 8 / S", "jackets", "Navy", 24, 1, 15, 3],
@@ -34,7 +35,7 @@
     ["Silver column gown", "Jenny Packham", "UK 10 / M", "gowns", "Silver", 85, 1, 88, 3],
     ["Cream cable knit", "Zara", "UK 14 / L", "knitwear", "Cream", 11, 3, 5, 3],
     ["Forest floral midi", "Ghost", "UK 16 / XL", "dresses", "Green", 17, 5, 8, 3],
-    ["Ivory silk blouse", "& Other Stories", "UK 10 / M", "tops", "Ivory", 12, 0, 6, 3],
+    ["Ivory silk blouse", "& Other Stories", "UK 10 / M", "tops", "Ivory", 12, 6, 6, 3],
     ["Black pleated midi skirt", "COS", "UK 10 / M", "bottoms", "Black", 14, 4, 9, 3],
     ["Pink A-line skirt", "Ganni", "UK 8 / S", "bottoms", "Pink", 15, 2, 11, 3],
     ["Navy stripe shirt", "Arket", "UK 8 / S", "tops", "Navy", 9, 4, 4, 3],
@@ -43,7 +44,7 @@
     ["Tan crossbody bag", "Zara", "One size", "bags", "Tan", 9, 3, 8, 3],
     ["Gold evening clutch", "Jimmy Choo", "One size", "bags", "Gold", 16, 1, 33, 3],
     ["Cream shoulder bag", "By Far", "One size", "bags", "Cream", 12, 5, 14, 3],
-    ["Woven straw tote", "Loewe", "One size", "bags", "Tan", 10, 4, 11, 3],
+    ["Woven straw tote", "Loewe", "One size", "bags", "Tan", 10, 6, 11, 3],
   ];
 
   // The owners' deposits and the pieces' condition, in SEEDS order (SampleData).

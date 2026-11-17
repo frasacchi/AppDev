@@ -117,6 +117,11 @@
     if (reduceMotion || !canObserve) return;
     const splash = document.getElementById("splash");
     const go = () => root.classList.add("hero-in");
+    // still gift-wrapped (gift.js)? The hero rises behind the paper once it starts to tear.
+    if (root.classList.contains("gift-pending")) {
+      ["robe:gift-tearing", "robe:gift-opened"].forEach((ev) => window.addEventListener(ev, () => setTimeout(go, 60), { once: true }));
+      return;
+    }
     if (!splash || splash.classList.contains("fade-out") || root.classList.contains("intro-seen")) { go(); return; }
     const watch = new MutationObserver(() => {
       if (splash.classList.contains("fade-out")) { watch.disconnect(); setTimeout(go, 120); }

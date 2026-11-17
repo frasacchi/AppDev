@@ -1,0 +1,201 @@
+/* Comic pages: How it works, Why Robe, Robe Rewards.
+   Ink and paper, one spot colour (--pop). The scenes keep their drawings and loops;
+   only the colour variables of the drawing kit are swapped. */
+@font-face { font-family: "Bangers"; src: url("assets/fonts/Bangers-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Comic Neue"; src: url("assets/fonts/ComicNeue-700.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Comic Neue"; src: url("assets/fonts/ComicNeue-700i.ttf") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+
+:root {
+  --pop: #C8FF2E;                 /* acid lime: the complement of Robe grape */
+  --comic-ink: #160B1C;           /* Robe's darkest plum, used as the black */
+  --comic-paper: #FFFDF8;
+  --comic-grey: #D9D5DC;
+  --font-shout: "Bangers", "Impact", sans-serif;
+  --font-balloon: "Comic Neue", "Jost", sans-serif;
+}
+/* One spot colour per page: lime for How it works, pink for Why Robe, blue for Rewards */
+#promises.comic { --pop: #FF3D9A; }
+.comic .story-card.splash { --pop: #19D3FF; }
+
+/* The page: a sheet of comic paper laid on the site */
+.comic {
+  position: relative; box-sizing: border-box; width: min(1180px, calc(100% - 44px)); max-width: none; margin: 72px auto; padding: 44px 28px 52px;
+  background-color: var(--comic-paper);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--comic-ink) 16%, transparent) 1.1px, transparent 1.4px);
+  background-size: 9px 9px;
+  color: var(--comic-ink);
+  border: 4px solid var(--comic-ink);
+  box-shadow: 10px 10px 0 var(--pop), 10px 10px 0 4px var(--comic-ink);
+  transform: rotate(-0.35deg);
+}
+.comic + .reading + .comic { transform: rotate(0.3deg); }
+.comic .section-heading, .comic .section-heading.center { text-align: left; margin: 0 0 28px; max-width: none; padding: 0; }
+.comic .section-eyebrow::before, .comic .section-eyebrow::after { content: none; }
+.comic .section-eyebrow {
+  display: inline-block; padding: 6px 14px 4px; background: var(--comic-ink); color: var(--pop);
+  font: 400 22px/1 var(--font-shout); letter-spacing: 0.08em; text-transform: uppercase;
+  transform: rotate(-2deg); box-shadow: 4px 4px 0 var(--pop);
+}
+.comic h2 {
+  margin: 18px 0 8px; color: var(--comic-ink);
+  font: 400 clamp(38px, 6vw, 68px)/0.98 var(--font-shout); letter-spacing: 0.02em; text-transform: uppercase;
+}
+.comic h2 .soft, .comic h2 em {
+  color: var(--pop); -webkit-text-stroke: 2px var(--comic-ink); paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--comic-ink); font-style: normal;
+}
+.comic .section-heading p {
+  display: inline-block; margin: 8px 0 0; padding: 8px 12px; max-width: 560px;
+  background: #FFFFFF; border: 2.5px solid var(--comic-ink);
+  font: 700 15px/1.35 var(--font-balloon); color: var(--comic-ink); text-transform: uppercase; letter-spacing: 0.02em;
+}
+
+/* Panels */
+.comic h2 { max-width: none; margin-left: 0; margin-right: 0; text-align: left; }
+.comic .splash .story-art { display: grid; align-items: center; }
+.comic .splash .story-art > svg.sc { height: auto; }
+.comic .story-grid { gap: 22px; margin-top: 34px; padding: 0; max-width: none; }
+.comic .story-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.comic .story-steps > .story-card { grid-column: span 2; }
+.comic .story-steps > .story-card:nth-child(-n+2) { grid-column: span 3; }
+.comic .story-card {
+  --sc-ink: var(--comic-ink); --paper: #FFFFFF; --plum: var(--comic-ink);
+  --red: var(--pop); --blue: var(--comic-ink); --yellow: #FFFFFF; --green: #A8A3AE; --pink: var(--comic-ink);
+  --acc: var(--pop); --acc-deep: var(--comic-ink); --acc-light: #ECE9EF; --sky-a: #FFFFFF; --sky-b: #FFFFFF; --hill: #ECE9EF;
+  padding: 0 0 16px; border-radius: 3px; background: #FFFFFF; color: var(--comic-ink);
+  border: 3px solid var(--comic-ink); box-shadow: 6px 6px 0 var(--comic-ink);
+  transition: transform 0.22s var(--ease-spring), box-shadow 0.22s;
+}
+:root[data-theme="dark"] .comic .story-card { background: #FFFFFF; border-color: var(--comic-ink); }
+:root .comic .story-card.splash, :root[data-theme="dark"] .comic .story-card.splash { background: var(--pop); }
+.comic .story-card:nth-child(odd) { rotate: -0.5deg; }
+.comic .story-card:nth-child(even) { rotate: 0.45deg; }
+.comic .story-card:hover, .motion-ok .comic .story-card.reveal.in-view:hover { transform: translate(-3px, -3px); box-shadow: 10px 10px 0 var(--pop), 10px 10px 0 3px var(--comic-ink); }
+.comic .story-card.optional { border: 3px dashed var(--comic-ink); }
+.comic .story-art { margin: 0 0 12px; border-radius: 0; border-bottom: 3px solid var(--comic-ink); background: #FFFFFF; }
+.comic .story-art::after { border: 0; }
+/* Ben-Day dots fading down the sky */
+.comic .story-art::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background-image: radial-gradient(circle, var(--comic-ink) 1.3px, transparent 1.6px); background-size: 7px 7px;
+  opacity: 0.2; -webkit-mask-image: linear-gradient(180deg, #000, transparent 58%); mask-image: linear-gradient(180deg, #000, transparent 58%);
+  mix-blend-mode: multiply;
+}
+.comic .story-card h3 { margin: 0 14px 6px; font: 400 27px/1 var(--font-shout); letter-spacing: 0.03em; text-transform: uppercase; color: var(--comic-ink); }
+.comic .story-card p { margin: 0 14px; font: 700 13.5px/1.4 var(--font-balloon); letter-spacing: 0.02em; text-transform: uppercase; color: var(--comic-ink); }
+
+/* Panel number: an ink corner box */
+.comic .story-card .step-number {
+  top: 0; left: 0; width: 40px; height: 40px; border-radius: 0 0 10px 0; border: 0; border-right: 3px solid var(--comic-ink); border-bottom: 3px solid var(--comic-ink);
+  background: var(--pop); color: var(--comic-ink); box-shadow: none; font: 400 28px/1 var(--font-shout);
+}
+.comic .story-card.optional .step-number { background: #FFFFFF; border-style: solid; }
+.comic .story-card .optional-chip { top: 8px; right: 8px; border-radius: 2px; background: var(--comic-ink); color: var(--pop); border: 0; font: 400 15px/1 var(--font-shout); letter-spacing: 0.08em; text-transform: uppercase; rotate: 3deg; }
+
+/* Drawing kit, re-inked */
+.comic .sc .f-kraft, .comic .sc .f-glass, .comic .sc .f-land, .comic .sc .f-belly, .comic .sc .snow { fill: #FFFFFF; }
+.comic .sc .f-kraft-d, .comic .sc .f-rim { fill: var(--comic-grey); }
+.comic .sc .snow-sh { fill: #ECE9EF; }
+.comic .sc .f-mouse { fill: #BEB9C4; }
+.comic .sc .f-pink-d { fill: #4A3A52; }
+.comic .sc .sh, .comic .sc .cast { opacity: 0.26; }
+.comic .sc .cloud { stroke: var(--comic-ink); stroke-width: 1.6; opacity: 1; }
+.comic .sc .spark { fill: var(--pop); stroke: var(--comic-ink); stroke-width: 1.4; stroke-linejoin: round; }
+.comic .sc .a-tick .f-green, .comic .sc .a-swing2 .f-green { fill: var(--pop); }
+.comic .sc .ln-w { stroke: var(--comic-ink); }
+.comic .sc .ln-sun, .comic .sc .ln-wave { stroke: var(--comic-ink); opacity: 0.8; }
+.comic .sc .t-btn, .comic .sc .t-badge, .comic .sc .t-badge-s, .comic .sc .t-tag, .comic .sc .t-shop { fill: var(--comic-ink); }
+.comic .sc .t-badge, .comic .sc .t-ribbon, .comic .sc .t-or, .comic .sc .t-shop { font-family: var(--font-shout); font-style: normal; font-weight: 400; letter-spacing: 0.04em; }
+.comic .sc .city { stroke: var(--comic-ink); }
+.comic .step-art-wear, .comic .wear-figure { color: var(--comic-ink); }
+
+/* Sound effects: lettered over the panel edge, popped in, then left to boil */
+.comic .story-card[data-sfx]::after {
+  content: attr(data-sfx); position: absolute; z-index: 3; top: -16px; right: -10px; pointer-events: none;
+  font: 400 34px/1 var(--font-shout); letter-spacing: 0.04em; color: var(--pop);
+  -webkit-text-stroke: 2px var(--comic-ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--comic-ink);
+  rotate: 7deg; scale: 0; transform-origin: 60% 60%;
+}
+.comic .story-card[data-sfx]:nth-child(even)::after { right: auto; left: 58px; rotate: -6deg; }
+.comic .story-card.comic-in[data-sfx]::after { scale: 1; animation: sfx-pop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 0.35s backwards, sfx-boil 0.45s steps(1) 0.9s infinite; }
+@keyframes sfx-pop { from { scale: 0; rotate: -18deg; } }
+@keyframes sfx-boil { 0% { transform: translate(0, 0) rotate(0deg); } 33% { transform: translate(0.8px, -0.6px) rotate(0.7deg); } 66% { transform: translate(-0.6px, 0.7px) rotate(-0.6deg); } }
+
+/* Panels slam onto the page */
+.motion-ok .comic .story-card { opacity: 0; }
+.motion-ok .comic .story-card.comic-in { opacity: 1; animation: panel-slam 0.42s cubic-bezier(0.2, 1.2, 0.3, 1) backwards; animation-delay: var(--slam, 0ms); }
+.motion-ok .comic .story-card.reveal { transform: none; }
+@keyframes panel-slam { from { opacity: 0; scale: 1.18; translate: 0 -14px; } 60% { opacity: 1; } }
+
+/* Why Robe: the copy sits in a speech balloon */
+.comic .story-why { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.comic .story-why > .story-card { grid-column: span 2; }
+.comic .story-why > .story-card:nth-child(4), .comic .story-why > .story-card:nth-child(5) { grid-column: span 3; }
+.comic .story-why .story-card p {
+  position: relative; margin: 6px 12px 0; padding: 10px 14px; background: #FFFFFF;
+  border: 2.5px solid var(--comic-ink); border-radius: 22px;
+}
+.comic .story-why .story-card p::before, .comic .story-why .story-card p::after { content: ""; position: absolute; left: 30px; border: solid transparent; }
+.comic .story-why .story-card p::before { top: -15px; border-width: 0 4px 15px 14px; border-bottom-color: var(--comic-ink); }
+.comic .story-why .story-card p::after { top: -9px; left: 32.5px; border-width: 0 2.5px 10.5px 9.5px; border-bottom-color: #FFFFFF; }
+.comic .story-why .story-card h3 { margin-bottom: 14px; }
+
+/* Robe Rewards: the splash panel */
+.comic .story-card.splash {
+  grid-column: 1 / -1; rotate: -0.6deg; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: stretch;
+  padding: 0; overflow: hidden; background: var(--pop); border-width: 4px; box-shadow: 9px 9px 0 var(--comic-ink);
+}
+.comic .splash .story-art { margin: 0; border-bottom: 0; border-right: 4px solid var(--comic-ink); height: 100%; aspect-ratio: auto; min-height: 240px; }
+.comic .splash .splash-copy { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 26px 26px 24px; overflow: hidden; }
+.comic .splash .splash-copy::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%; z-index: 0;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--comic-ink) 13%, transparent) 0 6deg, transparent 6deg 15deg);
+  animation: burst-turn 40s linear infinite;
+}
+@keyframes burst-turn { to { rotate: 360deg; } }
+.comic .splash .splash-copy > * { position: relative; z-index: 1; }
+.comic .splash h3 { align-self: flex-start; margin: 0 0 12px; padding: 5px 12px 3px; background: var(--comic-ink); color: var(--pop); font-size: 20px; letter-spacing: 0.08em; rotate: -2deg; }
+.comic .story-why .splash .shout { margin: 0; padding: 0; border: 0; background: none; border-radius: 0; font: 400 clamp(46px, 7.4vw, 96px)/0.9 var(--font-shout); letter-spacing: 0.02em; text-transform: uppercase; color: var(--comic-ink); }
+.comic .splash .shout b {
+  display: block; font-weight: 400; font-size: 1.28em; color: #FFFFFF; -webkit-text-stroke: 3px var(--comic-ink); paint-order: stroke fill;
+  text-shadow: 6px 6px 0 var(--comic-ink); rotate: -3deg; transform-origin: left center;
+}
+.comic .splash.comic-in .shout b { animation: shout-hit 0.55s cubic-bezier(0.3, 1.8, 0.5, 1) 0.5s backwards; }
+@keyframes shout-hit { from { scale: 2.4; opacity: 0; } }
+.comic .story-why .splash p { align-self: flex-start; margin: 16px 0 0; border-radius: 0; max-width: 420px; }
+.comic .story-why .splash p::before, .comic .story-why .splash p::after { content: none; }
+.comic .splash .stamps { display: flex; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.comic .splash .stamps li {
+  width: 46px; height: 46px; display: grid; place-items: center; background: #FFFFFF; border: 3px solid var(--comic-ink); border-radius: 50%;
+  font: 400 26px/1 var(--font-shout); color: var(--comic-ink); box-shadow: 3px 3px 0 var(--comic-ink);
+}
+.comic .splash .stamps li:last-child { width: auto; padding: 0 14px; border-radius: 23px; background: var(--comic-ink); color: var(--pop); }
+.comic .splash.comic-in .stamps li { animation: sfx-pop 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+.comic .splash.comic-in .stamps li:nth-child(1) { animation-delay: 0.9s; } .comic .splash.comic-in .stamps li:nth-child(2) { animation-delay: 1.1s; }
+.comic .splash.comic-in .stamps li:nth-child(3) { animation-delay: 1.3s; } .comic .splash.comic-in .stamps li:nth-child(4) { animation-delay: 1.65s; }
+.comic .story-card.splash[data-sfx]::after { top: 10px; right: 18px; left: auto; font-size: 44px; rotate: 9deg; }
+
+/* The splash as a link (home page) and as a lone card (shop profile) */
+.comic .splash-link { position: absolute; inset: 0; z-index: 2; border-radius: 2px; }
+.comic .splash-link:focus-visible { outline: 4px solid var(--comic-ink); outline-offset: -8px; box-shadow: inset 0 0 0 8px #FFFFFF; }
+.comic.comic-bare { width: auto; max-width: none; margin: 24px 0 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; color: inherit; }
+.comic.comic-bare .story-grid { margin: 0; }
+.comic.comic-bare .story-card.splash { grid-template-columns: 1fr; margin-right: 9px; margin-bottom: 9px; }
+@media (max-width: 1060px) { .comic .story-steps > .story-card, .comic .story-steps > .story-card:nth-child(-n+2) { grid-column: span 3; } .comic .story-steps > .story-card:last-child { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .comic .story-why > .story-card, .comic .story-why > .story-card:nth-child(4), .comic .story-why > .story-card:nth-child(5) { grid-column: span 3; } .comic .story-why > .story-card:nth-child(5) { grid-column: 1 / -1; } }
+@media (max-width: 620px) {
+  .comic { margin: 48px 10px; padding: 28px 14px 36px; box-shadow: 6px 6px 0 var(--pop), 6px 6px 0 4px var(--comic-ink); }
+  .comic .story-steps, .comic .story-why { grid-template-columns: 1fr; }
+  .comic .story-steps > .story-card, .comic .story-steps > .story-card:nth-child(-n+2), .comic .story-why > .story-card, .comic .story-why > .story-card:nth-child(4), .comic .story-why > .story-card:nth-child(5) { grid-column: auto; }
+  .comic .story-card.splash { grid-template-columns: 1fr; }
+  /* Lettering stays inside the page edge on a phone */
+  .comic .story-card[data-sfx]::after { top: -12px; right: 6px; font-size: 28px; }
+  .comic .story-card[data-sfx]:nth-child(even)::after { left: 52px; }
+  .comic .story-card.splash[data-sfx]::after { top: 8px; right: 12px; font-size: 32px; }
+  .comic .splash .story-art { border-right: 0; border-bottom: 4px solid var(--comic-ink); min-height: 0; aspect-ratio: 3 / 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic .story-card, .comic .story-card.comic-in { opacity: 1; animation: none; }
+  .comic .story-card[data-sfx]::after { scale: 1; animation: none; }
+  .comic .splash .splash-copy::before, .comic .splash .shout b, .comic .splash .stamps li { animation: none; }
+}

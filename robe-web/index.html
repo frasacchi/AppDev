@@ -17,7 +17,13 @@
     document.documentElement.dataset.theme = theme;
   })();
 </script>
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="stylesheet" href="styles.css?v=36">
+<link rel="stylesheet" href="comic.css?v=3">
+<script>
+  // First visit (in this browser), or ?gift in the address to try it again: the page arrives gift-wrapped (gift.js),
+  // in place of the opening splash.
+  try { if (/[?&]gift\b/.test(location.search) || !localStorage.getItem("robeGiftOpened")) { document.documentElement.classList.add("gift-pending"); localStorage.setItem("robeIntroSeen", new Date().toISOString()); } } catch (e) {}
+</script>
 <script>
   // Seen the opening animation before (in this browser)? Then the page opens straight away:
   // set before the body draws, so the splash never flashes.
@@ -25,6 +31,7 @@
 </script>
 </head>
 <body>
+<script src="gift.js?v=22"></script>
 
   <a class="skip" href="#main">Skip to content</a>
 
@@ -38,9 +45,19 @@
   </div>
 
   <svg class="defs" aria-hidden="true" focusable="false">
-    <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="grain"/>
-      <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    <!-- Gouache: a wobbling hand-inked edge, soft shade away from the light, and paper tooth in the paint. -->
+    <filter id="crayon" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="3" result="wobble"/>
+      <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="soft"/>
+      <feOffset in="soft" dx="-1.8" dy="-2.2" result="lit"/>
+      <feComposite in="SourceAlpha" in2="lit" operator="out" result="rim"/>
+      <feFlood flood-color="#2E2150" flood-opacity="0.2"/>
+      <feComposite in2="rim" operator="in" result="shade"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="tooth"/>
+      <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.1 0.7" result="speck"/>
+      <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckled"/>
+      <feMerge><feMergeNode in="ink"/><feMergeNode in="shade"/><feMergeNode in="speckled"/></feMerge>
     </filter>
   </svg>
 
@@ -56,6 +73,7 @@
       <a href="#listings">Browse</a>
       <a href="#how-it-works">How it works</a>
       <a href="#promises">Why Robe</a>
+      <a href="#rewards">Rewards</a>
       <a href="shop.html" class="nav-login">Log in</a>
       <a href="#download" class="nav-cta">Get the app</a>
     </nav>
@@ -253,7 +271,7 @@
       <div class="section-heading">
         <div class="section-eyebrow">The shops on Robe</div>
         <h2 id="town-title">Robe Town. <span class="soft">Tap a shop to walk in.</span></h2>
-        <p>Harrods, Zara and Selfridges rent on Robe too. Pick a building and step inside its shop.</p>
+        <p>Harrods, Zara, Selfridges and Liberty rent on Robe too. Pick a building to step inside its shop, or catch the Robe bus to every piece on the rail.</p>
       </div>
       <div id="robe-town"></div>
     </section>
@@ -286,119 +304,35 @@
       </div>
     </section>
 
-    <section id="how-it-works">
+    <section id="how-it-works" class="comic">
       <div class="section-heading">
         <div class="section-eyebrow">How it works</div>
-        <h2>Borrow it. Wear it. Buy it if you fall in love.</h2>
+        <h2>Borrow it. Wear it. <span class="soft">Buy it if you fall in love.</span></h2>
         <p>Rent from private wardrobes and shops, with every piece cleaned and checked before it reaches you.</p>
       </div>
-      <ol class="steps">
-        <li class="step-card">
-          <div class="step-top"><div class="step-number">1</div></div>
-          <div class="step-art" aria-hidden="true"><svg viewBox="0 0 120 72">
-            <path class="twinkle" d="M24 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z" fill="var(--robe-blush-deep)"/>
-            <rect x="44" y="5" width="32" height="62" rx="6" fill="#fff" stroke="currentColor" stroke-width="2"/>
-            <path d="M56 10 h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
-            <rect x="49" y="15" width="22" height="25" rx="3" fill="var(--robe-blush)"/>
-            <g class="sway-soft"><path d="M57.5 19 L58.5 22.5 H61.5 L62.5 19 L64.5 21 L63.3 24 Q67 29 68 36 Q60 38 52 36 Q53 29 56.7 24 L55.5 21 Z" fill="#fff" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></g>
-            <path d="M49 45 h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M49 50 h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/>
-            <rect class="press" x="49" y="55" width="22" height="7" rx="3.5" fill="currentColor"/>
-            <circle class="tap-ring" cx="60" cy="58.5" r="5" fill="none" stroke="var(--robe-blush-deep)" stroke-width="1.6"/>
-            <path class="float-heart" d="M86 30 c-7 -5 -5 -12 0 -8 c5 -4 7 3 0 8z" fill="var(--robe-blush-deep)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-            <path class="float-heart late" d="M96 36 c-5 -4 -4 -9 0 -6 c4 -3 5 2 0 6z" fill="var(--robe-blush-deep)"/>
-          </svg></div>
+      <ol class="steps story-grid story-steps">
+        <li data-sfx="Tap!" class="step-card story-card acc-red" style="--reveal-delay: 0ms">
+          <div class="story-art" aria-hidden="true"><span class="step-number">1</span><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(16 30) scale(1.1)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><path class="cloud" transform="translate(182 18) scale(0.8)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><circle class="sun" cx="204" cy="40" r="14"/><ellipse class="cast" cx="120" cy="125" rx="36" ry="5"/><g class="a-float"><rect class="f-plum l" x="92" y="18" width="56" height="102" rx="11"/><rect class="f-paper" x="98" y="28" width="44" height="82" rx="5"/><rect class="f-light" x="102" y="32" width="36" height="44" rx="4"/><rect class="f-white" x="114" y="22" width="12" height="2.6" rx="1.3" opacity="0.5"/><g class="a-sway" style="transform-origin:120px 38px"><path class="lnt" d="M120 35.5 v4.5 M115.5 42 L120 40 L124.5 42"/><path class="f-red l" d="M115.4 42.5 L117.4 46 H122.6 L124.6 42.5 L127.6 45 L125.8 48.6 Q130.6 58 132.6 70 Q120 74 107.4 70 Q109.4 58 114.2 48.6 L112.4 45 Z"/><path class="sh" d="M123.4 48.6 Q128.6 58 130.4 69.4 Q126.4 71 122.6 71.4 Q124.8 60 123.4 48.6 Z"/><path class="hl" d="M115.2 51 Q112 59 110.6 67.6 L113.4 68.2 Q114.6 59.6 117 51.6 Z"/></g><rect class="f-ink" x="103" y="81" width="22" height="3" rx="1.5" opacity="0.7"/><rect class="f-ink" x="103" y="87" width="13" height="3" rx="1.5" opacity="0.3"/><g class="a-press" style="transform-origin:120px 101px"><rect class="f-red l" x="103" y="95" width="34" height="11" rx="5.5"/><text class="t-btn" x="120" y="103">Rent</text></g><path class="sh" d="M140 18.2 a10.6 10.6 0 0 1 7.8 10.2 v80.8 a10.6 10.6 0 0 1 -7.8 10.2 Z"/></g><circle class="a-ring" cx="127" cy="100.5" r="7"/><g class="a-heart" style="transform-origin:156px 92px"><path class="f-red l" d="M156 92.0 c-9.0 -6.0 -10.0 -14.0 -4.0 -16.0 c3.0 -1.0 4.0 1.0 4.0 3.0 c0 -2.0 1.0 -4.0 4.0 -3.0 c6.0 2.0 5.0 10.0 -4.0 16.0 Z"/><path class="hl" d="M151.6 80 q1 -2.4 3.4 -2.4 l-0.4 1.8 q-1.6 0 -2 1.6 Z"/></g><g class="a-heart late" style="transform-origin:80px 84px"><path class="f-pink l" d="M80 83.2 c-6.3 -4.2 -7.0 -9.8 -2.8 -11.2 c2.1 -0.7 2.8 0.7 2.8 2.1 c0 -1.4 0.7 -2.8 2.8 -2.1 c4.2 1.4 3.5 7.0 -2.8 11.2 Z"/></g><path class="spark f-yellow " style="transform-origin:60px 50px" d="M60 43 q1.4 5.6 7 7 q-5.6 1.4 -7 7 q-1.4 -5.6 -7 -7 q5.6 -1.4 7 -7 Z"/><path class="spark f-blue late" style="transform-origin:186px 72px" d="M186 67 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
           <h3>Browse &amp; rent</h3>
           <p>Find a piece, pick your dates, and check out with your deposit held on your card.</p>
         </li>
-        <li class="step-card">
-          <div class="step-top"><div class="step-number">2</div></div>
-          <div class="step-art" aria-hidden="true"><svg viewBox="0 0 120 72">
-            <path d="M4 68 h112" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
-            <rect x="78" y="12" width="36" height="56" rx="3" fill="#fff" stroke="currentColor" stroke-width="2"/>
-            <rect x="81" y="16" width="13" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <rect x="98" y="16" width="13" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <rect x="81" y="33" width="13" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <rect x="98" y="33" width="13" height="14" rx="1.5" fill="currentColor" opacity=".18"/>
-            <rect x="81" y="50" width="13" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <rect x="98" y="50" width="13" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <circle cx="91" cy="23" r="1" fill="currentColor"/><circle cx="108" cy="23" r="1" fill="currentColor"/>
-            <circle cx="91" cy="40" r="1" fill="currentColor"/><circle cx="91" cy="57" r="1" fill="currentColor"/><circle cx="108" cy="57" r="1" fill="currentColor"/>
-            <g class="deliver">
-              <rect x="11" y="48" width="22" height="19" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/>
-              <rect x="9" y="42" width="26" height="7" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/>
-              <rect x="20" y="42" width="4" height="25" fill="var(--robe-blush-deep)"/>
-              <path d="M22 42 q-8 -9 -11 -2 q4 4 11 2 q8 -9 11 -2 q-4 4 -11 2" fill="var(--robe-blush-deep)" stroke="currentColor" stroke-width="1.4"/>
-            </g>
-            <rect class="door" x="98" y="33" width="13" height="14" rx="1.5" fill="#fff" stroke="currentColor" stroke-width="1.5"/>
-            <path class="twinkle" d="M58 10 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z" fill="var(--robe-blush-deep)"/>
-          </svg></div>
+        <li data-sfx="Knock knock!" class="step-card story-card acc-blue" style="--reveal-delay: 0ms">
+          <div class="story-art" aria-hidden="true"><span class="step-number">2</span><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(20 22) scale(0.9)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><path class="cloud" transform="translate(110 10) scale(0.7)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><ellipse class="cast" cx="174" cy="125" rx="40" ry="5"/><rect class="f-acc l" x="140" y="26" width="68" height="96" rx="7"/><path class="f-deep" d="M141.2 41 h65.6 v-7 a6 6 0 0 0 -6 -6 h-53.6 a6 6 0 0 0 -6 6 Z"/><text class="t-sign" x="174" y="37.6">ROBE</text><rect class="f-paper lt" x="146" y="46" width="25" height="21" rx="3"/><circle class="f-deep" cx="166" cy="56.5" r="1.7"/><rect class="f-paper lt" x="175" y="46" width="25" height="21" rx="3"/><circle class="f-deep" cx="195" cy="56.5" r="1.7"/><rect class="f-paper lt" x="146" y="71" width="25" height="21" rx="3"/><circle class="f-deep" cx="166" cy="81.5" r="1.7"/><rect class="f-paper lt" x="146" y="96" width="25" height="21" rx="3"/><circle class="f-deep" cx="166" cy="106.5" r="1.7"/><rect class="f-paper lt" x="175" y="96" width="25" height="21" rx="3"/><circle class="f-deep" cx="195" cy="106.5" r="1.7"/><rect class="f-plum" x="175" y="71" width="25" height="21" rx="3"/><g class="a-door" style="transform-origin:175px 81px"><rect class="f-paper lt" x="175" y="71" width="25" height="21" rx="3"/><circle class="f-deep" cx="195" cy="81.5" r="1.7"/></g><path class="sh" d="M201 26.4 a6.8 6.8 0 0 1 6.6 6.8 v82 a6.8 6.8 0 0 1 -6.6 6.8 Z"/><g class="a-tick" style="transform-origin:206px 66px"><circle class="f-green l" cx="206" cy="66" r="8.5"/><path class="ln-w" d="M202 66 l3 3.2 l5.4 -6.4"/></g><g class="a-runner" style="transform-origin:100px 122px"><g class="a-run"><g transform="translate(100 122) scale(1.35)"><path class="lnt" d="M-16 -5 C-26 -6 -30 -14 -40 -11"/><ellipse class="f-pink" cx="-6" cy="-1" rx="4" ry="1.8"/><path class="f-mouse l" d="M-16 -3 C-20 -11 -13 -21 0 -21 C10 -21 17 -15 19 -9 C20 -5 18 -1 12 -1 L-10 -1 C-13 -1 -15 -2 -16 -3 Z"/><path class="f-belly" d="M-6 -2 C-2 -7 8 -8 14 -4 C14 -2 10 -1 6 -1 Z"/><path class="sh" d="M-15 -4 C-12 -2 4 -2 10 -2 L-10 -1.5 C-13 -1.5 -14.5 -2.5 -15 -4 Z"/><path class="lnt" d="M6 -16 L5 -31 M12 -15 L13 -30"/><circle class="f-mouse l" cx="14" cy="-24" r="7"/><circle class="f-pink" cx="14" cy="-24" r="4.2"/><path class="f-mouse l" d="M8 -15 C9 -23 20 -24 25 -17 C28 -15 32 -13 33 -11 C33 -8.6 30 -7.6 26 -7.6 C19 -7 12 -9 8 -12 Z"/><circle class="f-ink" cx="23" cy="-15.6" r="1.6"/><circle class="f-white" cx="23.6" cy="-16.2" r="0.6"/><circle class="f-pink" cx="33.2" cy="-10.6" r="1.7"/><path class="lnt hair" d="M30 -11 l8 -3 M30 -10 l8 1"/><ellipse class="f-pink" cx="9" cy="-1" rx="4" ry="1.8"/></g></g></g><g class="a-parcel"><rect class="f-kraft l" x="-10" y="-8" width="20" height="16" rx="2"/><path class="f-red" d="M-1.8 -7 h3.6 v14 h-3.6 Z"/><path class="sh" d="M5 -7 h3.5 a1.4 1.4 0 0 1 1.4 1.4 v12 a1.4 1.4 0 0 1 -1.4 1.4 h-3.5 Z"/><path class="f-red l" d="M0 -8 q-8 -7 -10 -2 q2 3 10 2 q8 -7 10 -2 q-2 3 -10 2 Z"/></g><path class="spark f-yellow " style="transform-origin:34px 70px" d="M34 65 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
           <h3>It arrives, ready to wear</h3>
           <p>Delivered to your door or a parcel locker near you, already cleaned and inspected.</p>
         </li>
-        <li class="step-card">
-          <div class="step-top"><div class="step-number">3</div></div>
-          <div class="step-art step-art-wear" aria-hidden="true">
-            <svg class="wind" viewBox="0 0 36 60"><path d="M2 22 q8 -6 16 0 t16 0" /><path d="M6 38 q7 -5 14 0 t14 0" /></svg>
-            <span class="wear-figure" data-figure></span>
-            <svg class="calendar" viewBox="0 0 44 50">
-              <rect x="2" y="6" width="40" height="42" rx="5" fill="#fff" stroke="currentColor" stroke-width="2"/>
-              <path d="M2 17 h40 v-6 a5 5 0 0 0 -5 -5 h-30 a5 5 0 0 0 -5 5z" fill="var(--robe-blush-deep)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M13 2 v8 M31 2 v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-              <text class="cal-day" x="22" y="39" text-anchor="middle">10</text>
-            </svg>
-          </div>
+        <li data-sfx="Ta-da!" class="step-card story-card acc-yellow" style="--reveal-delay: 0ms">
+          <div class="story-art step-art-wear" aria-hidden="true"><span class="step-number">3</span><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(150 16) scale(0.8)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><circle class="sun big" cx="40" cy="38" r="20"/><g class="sun-rays"><path class="ln-sun" d="M67.0 38.0 L73.0 38.0"/><path class="ln-sun" d="M59.1 57.1 L63.3 61.3"/><path class="ln-sun" d="M40.0 65.0 L40.0 71.0"/><path class="ln-sun" d="M20.9 57.1 L16.7 61.3"/><path class="ln-sun" d="M13.0 38.0 L7.0 38.0"/><path class="ln-sun" d="M20.9 18.9 L16.7 14.7"/><path class="ln-sun" d="M40.0 11.0 L40.0 5.0"/><path class="ln-sun" d="M59.1 18.9 L63.3 14.7"/></g><ellipse class="cast" cx="104" cy="126" rx="22" ry="4"/><ellipse class="cast" cx="178" cy="124" rx="24" ry="4"/></svg><svg class="wind" viewBox="0 0 36 60" aria-hidden="true"><path d="M2 22 q8 -6 16 0 t16 0"/><path d="M6 38 q7 -5 14 0 t14 0"/></svg><span class="wear-figure" data-figure></span><svg class="calendar sc" viewBox="0 0 48 54" aria-hidden="true"><rect class="f-paper l" x="3" y="8" width="42" height="43" rx="6"/><path class="f-acc l" d="M3 21 h42 v-7 a6 6 0 0 0 -6 -6 h-30 a6 6 0 0 0 -6 6 Z"/><path class="ln" d="M14 3 v10 M34 3 v10"/><path class="sh" d="M39 21.2 h4.9 v23.8 a6 6 0 0 1 -5 6 Z"/><text class="cal-day" x="24" y="43">10</text></svg></div>
           <h3>Wear it for 10 days</h3>
           <p>You get a short window to accept the delivery or flag a problem before the rental clock starts.</p>
         </li>
-        <li class="step-card optional">
-          <div class="step-top"><div class="step-number">4</div><span class="optional-chip">Optional</span></div>
-          <div class="step-art" aria-hidden="true"><svg viewBox="0 0 120 72">
-            <defs><clipPath id="porthole"><circle cx="60" cy="43" r="13"/></clipPath></defs>
-            <rect x="38" y="5" width="44" height="62" rx="5" fill="#fff" stroke="currentColor" stroke-width="2"/>
-            <path d="M38 18 h44" stroke="currentColor" stroke-width="1.6" opacity=".6"/>
-            <circle cx="46" cy="11.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <circle cx="53" cy="11.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <rect x="64" y="9" width="12" height="5" rx="1.5" fill="var(--robe-blush-deep)"/>
-            <circle cx="60" cy="43" r="17" fill="#fff" stroke="currentColor" stroke-width="2"/>
-            <g clip-path="url(#porthole)">
-              <circle cx="60" cy="43" r="13" fill="var(--robe-blush)"/>
-              <g class="tumble">
-                <circle cx="60" cy="43" r="13" fill="none"/>
-                <path d="M57.5 33 L58.5 36.5 H61.5 L62.5 33 L64.5 35 L63.3 38 Q67 43 68 50 Q60 52 52 50 Q53 43 56.7 38 L55.5 35 Z" fill="#fff" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              </g>
-              <path class="slosh" d="M30 48 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 v20 h-60z" fill="var(--robe-blush-deep)" opacity=".45"/>
-            </g>
-            <circle cx="60" cy="43" r="13" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6"/>
-            <g><circle class="rise" cx="26" cy="58" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle class="rise" cx="94" cy="62" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle class="rise" cx="100" cy="56" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle class="rise" cx="20" cy="64" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
-            <path class="twinkle" d="M100 10 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z" fill="var(--robe-blush-deep)"/>
-          </svg></div>
+        <li data-sfx="Splosh!" class="step-card story-card acc-green optional" style="--reveal-delay: 0ms">
+          <div class="story-art" aria-hidden="true"><span class="step-number">4</span><span class="optional-chip">Optional</span><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(180 20) scale(0.9)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><ellipse class="cast" cx="120" cy="125" rx="42" ry="5"/><g class="a-shake" style="transform-origin:120px 122px"><rect class="f-paper l" x="84" y="24" width="72" height="98" rx="10"/><path class="f-acc l" d="M84 45 V34 a10 10 0 0 1 10 -10 h52 a10 10 0 0 1 10 10 v11 Z"/><circle class="f-paper lt" cx="96" cy="34.5" r="3.6"/><circle class="f-paper lt" cx="107" cy="34.5" r="3.6"/><rect class="f-deep" x="126" y="31" width="22" height="7" rx="3.5"/><circle class="f-rim l" cx="120" cy="82" r="26"/><clipPath id="sc-port-4"><circle cx="120" cy="82" r="19.5"/></clipPath><g clip-path="url(#sc-port-4)"><rect class="f-glass" x="96" y="58" width="48" height="48"/><g class="a-tumble" style="transform-origin:120px 82px"><path class="f-red lt" d="M111 70 l2 3 h4 l2 -3 l2 2 l-1.5 3 q3 6 4 13 q-8 2.4 -16 0 q1 -7 4 -13 l-1.5 -3 Z"/><path class="f-yellow lt" d="M126 86 h7 v6 q0 4 4 4 v4 h-7 q-4 0 -4 -4 Z"/><path class="f-blue lt" d="M112 92 l5 -3 h6 l5 3 l-2 4 l-3 -1 v7 h-6 v-7 l-3 1 Z"/></g><path class="f-water a-slosh" d="M86 89 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 v30 h-72 Z"/></g><circle class="ln" cx="120" cy="82" r="19.5"/><path class="ln-hl" d="M107 75 a15 15 0 0 1 9 -8.6"/><path class="sh" d="M146.4 24.2 a10 10 0 0 1 9.4 10 v77.6 a10 10 0 0 1 -9.4 10 Z"/><rect class="f-ink" x="92" y="121" width="12" height="4" rx="2"/><rect class="f-ink" x="136" y="121" width="12" height="4" rx="2"/></g><g class="a-bubble b0"><circle class="f-white lt" cx="70" cy="106" r="5"/><path class="ln-hl thin" d="M67.5 105.0 a2.8 2.8 0 0 1 2.2 -2.2"/></g><g class="a-bubble b1"><circle class="f-white lt" cx="62" cy="96" r="3.4"/><path class="ln-hl thin" d="M60.3 95.3 a1.9 1.9 0 0 1 1.5 -1.5"/></g><g class="a-bubble b2"><circle class="f-white lt" cx="168" cy="104" r="4.4"/><path class="ln-hl thin" d="M165.8 103.1 a2.4 2.4 0 0 1 2.0 -2.0"/></g><g class="a-bubble b3"><circle class="f-white lt" cx="176" cy="92" r="3"/><path class="ln-hl thin" d="M174.5 91.4 a1.7 1.7 0 0 1 1.4 -1.4"/></g><g class="a-bubble b4"><circle class="f-white lt" cx="160" cy="84" r="2.6"/><path class="ln-hl thin" d="M158.7 83.5 a1.4 1.4 0 0 1 1.2 -1.2"/></g><path class="spark f-yellow " style="transform-origin:196px 56px" d="M196 50 q1.2 4.8 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1.2 6 -6 Z"/><path class="spark f-blue late" style="transform-origin:46px 58px" d="M46 53 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
           <h3>A fresh clean, if asked</h3>
           <p>If the owner or shop asks for it, drop it at a partner laundry near you when your 10 days are up. They clean it, check it and send it home.</p>
         </li>
-        <li class="step-card">
-          <div class="step-top"><div class="step-number">5</div></div>
-          <div class="step-art" aria-hidden="true"><svg viewBox="0 0 120 72">
-            <path d="M4 68 h44" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
-            <path class="return-arrow" pathLength="1" d="M12 38 C 10 18, 38 14, 38 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path class="return-head" d="M33.5 28 L38 33 L42.5 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <g class="parcel">
-              <rect x="10" y="42" width="30" height="25" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/>
-              <path d="M10 49 h30" stroke="currentColor" stroke-width="1.6" opacity=".5"/>
-              <rect x="15" y="53" width="15" height="10" rx="1.5" fill="var(--robe-blush)" stroke="currentColor" stroke-width="1.2"/>
-              <path d="M18 56.5 h9 M18 59.5 h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-            </g>
-            <text class="or" x="62" y="44" text-anchor="middle">or</text>
-            <g class="tag-swing">
-              <path d="M96 4 q-3 8 0 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M86 25 L92 18 H100 L106 25 V58 Q106 61 103 61 H89 Q86 61 86 58 Z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <circle cx="96" cy="23" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-              <path class="beat" d="M96 47 c-8 -5.5 -6 -13 0 -9 c6 -4 8 3.5 0 9z" fill="var(--robe-blush-deep)" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-              <path d="M90 54 h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>
-            </g>
-            <path class="twinkle" d="M114 30 q1 4 5 5 q-4 1 -5 5 q-1 -4 -5 -5 q4 -1 5 -5z" fill="var(--robe-blush-deep)"/>
-            <path class="twinkle late" d="M76 8 q1 4 5 5 q-4 1 -5 5 q-1 -4 -5 -5 q4 -1 5 -5z" fill="var(--robe-blush-deep)"/>
-          </svg></div>
+        <li data-sfx="Mwah!" class="step-card story-card acc-red" style="--reveal-delay: 0ms">
+          <div class="story-art" aria-hidden="true"><span class="step-number">5</span><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(98 14) scale(0.8)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><ellipse class="cast" cx="64" cy="125" rx="32" ry="4.5"/><g class="a-box" style="transform-origin:64px 122px"><rect class="f-kraft l" x="38" y="86" width="52" height="36" rx="3"/><path class="f-kraft-d l" d="M38 86 l6 -9 h40 l6 9 Z"/><rect class="f-paper lt" x="45" y="95" width="25" height="15" rx="2"/><path class="lnt" d="M49 100 h16 M49 105 h10"/><path class="sh" d="M80.5 86.6 h8 a1.6 1.6 0 0 1 0 0 v32.4 a2.4 2.4 0 0 1 -2.4 2.4 h-5.6 Z"/></g><path class="ln a-arrow" pathLength="1" d="M46 72 C 40 44, 90 40, 86 68"/><path class="ln a-head" d="M80 62.6 L86 69 L91.6 62"/><text class="t-or" x="124" y="100">or</text><ellipse class="cast" cx="176" cy="125" rx="20" ry="3.5"/><g class="a-swing" style="transform-origin:176px 14px"><path class="lnt" d="M176 12 q-5 12 0 25"/><path class="f-paper l" d="M162 46 L170 37 H182 L190 46 V97 Q190 101 186 101 H166 Q162 101 162 97 Z"/><circle class="lnt" cx="176" cy="43" r="2.6"/><g class="a-beat" style="transform-origin:176px 71px"><path class="f-red l" d="M176 79.4 c-10.3 -6.9 -11.5 -16.1 -4.6 -18.4 c3.4 -1.1 4.6 1.1 4.6 3.4 c0 -2.3 1.1 -4.6 4.6 -3.4 c6.9 2.3 5.8 11.5 -4.6 18.4 Z"/></g><path class="lnt" d="M168 91 h16"/><path class="sh" d="M183 38 l6 7.6 v51.4 q0 3.4 -3.4 3.4 h-2.6 Z"/></g><path class="spark f-yellow " style="transform-origin:206px 30px" d="M206 24 q1.2 4.8 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1.2 6 -6 Z"/><path class="spark f-green late" style="transform-origin:118px 60px" d="M118 56 q0.8 3.2 4 4 q-3.2 0.8 -4 4 q-0.8 -3.2 -4 -4 q3.2 -0.8 4 -4 Z"/></svg></div>
           <h3>Return it, or buy it</h3>
           <p>Post it back with the prepaid label, or buy it outright if you can't bear to let it go.</p>
         </li>
@@ -417,96 +351,44 @@
       </div>
     </section>
 
-    <section class="promises what-section" id="promises" aria-labelledby="why-title">
+    <section class="promises what-section comic" id="promises" aria-labelledby="why-title">
       <div class="section-heading center">
         <div class="section-eyebrow">Why Robe</div>
         <h2 id="why-title">Made for borrowing, <span class="soft">not for keeping.</span></h2>
       </div>
-      <ol class="what-scenes why-scenes">
-        <li class="what-scene" data-scene="cleaned">
-          <svg viewBox="0 0 200 170" aria-hidden="true" class="what-art" filter="url(#crayon)">
-            <ellipse cx="100" cy="158" rx="70" ry="6" class="ground"/>
-            <path d="M100 22 v6" class="ink"/><path d="M84 36 l16 -8 l16 8" class="ink"/>
-            <path d="M86 36 h28 l6 34 l14 70 h-68 l14 -70 Z" class="dress pink"/>
-            <g class="magnifier"><circle cx="0" cy="0" r="16" class="lens"/><path d="M11 11 l16 16" class="handle"/></g>
-            <g class="tick"><circle cx="150" cy="44" r="14" class="tick-dot"/><path d="M143 44 l5 5 l9 -10" class="tick-mark"/></g>
-          </svg>
+      <ol class="what-scenes why-scenes story-grid story-why">
+        <li data-sfx="Spotless!" class="what-scene story-card reveal acc-green" data-scene="cleaned" style="--reveal-delay: 0ms">
+          <div class="story-art" aria-hidden="true"><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(178 24) scale(0.9)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><path class="ln" d="M70 22 H160"/><path class="ln" d="M72 22 v-6 M158 22 v-6"/><ellipse class="cast" cx="112" cy="125" rx="34" ry="4.5"/><g class="a-sway2" style="transform-origin:112px 22px"><path class="ln" d="M112 22 v6 M100 35 L112 28 L124 35"/><path class="f-pink l" d="M103 35 h18 l5 30 l12 52 h-52 l12 -52 Z"/><path class="f-plum" d="M98.6 63 h26.8 l0.8 4.4 h-28.4 Z"/><path class="sh" d="M117 35 h4 l5 30 l12 52 h-15 l-5 -52 Z"/><path class="hl" d="M106 39 l-3.6 26 l-10 49 h4 l10 -49 l2.6 -26 Z"/></g><g class="a-search"><circle class="f-glass l" cx="0" cy="0" r="15" opacity="0.92"/><path class="ln-hl" d="M-8 -5 a10 10 0 0 1 6 -6"/><path class="f-yellow l" d="M10.6 10.6 L24 24 a3.6 3.6 0 0 1 -5 5 L5.6 15.6 Z"/></g><g class="a-tick" style="transform-origin:172px 46px"><circle class="f-acc l" cx="172" cy="46" r="13"/><path class="ln-w thick" d="M165.6 46.4 l4.6 4.6 l8.6 -10"/></g><path class="spark f-yellow " style="transform-origin:70px 66px" d="M70 60 q1.2 4.8 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1.2 6 -6 Z"/><path class="spark f-blue late" style="transform-origin:150px 92px" d="M150 87 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/><path class="spark f-acc later" style="transform-origin:80px 104px" d="M80 100 q0.8 3.2 4 4 q-3.2 0.8 -4 4 q-0.8 -3.2 -4 -4 q3.2 -0.8 4 -4 Z"/></svg></div>
           <h3>Cleaned and checked</h3>
           <p>Every piece is cleaned and inspected before it reaches you.</p>
         </li>
-        <li class="what-scene" data-scene="hold">
-          <svg viewBox="0 0 200 170" aria-hidden="true" class="what-art" filter="url(#crayon)">
-            <ellipse cx="100" cy="158" rx="70" ry="6" class="ground"/>
-            <rect x="34" y="62" width="132" height="84" rx="10" class="card"/>
-            <rect x="34" y="78" width="132" height="14" class="card-stripe"/>
-            <rect x="48" y="104" width="22" height="16" rx="3" class="chip-gold"/>
-            <path d="M48 132 h40" class="ink"/>
-            <g class="padlock"><path class="shackle" d="M120 70 v-18 a16 16 0 0 1 32 0 v18"/><rect x="112" y="68" width="48" height="40" rx="6" class="lock-body"/><circle cx="136" cy="85" r="4" class="ink-fill"/><path d="M136 88 v8" class="ink"/></g>
-            <text x="100" y="40" class="keep hold-text">held, not charged</text>
-          </svg>
+        <li data-sfx="Click!" class="what-scene story-card reveal acc-red" data-scene="hold" style="--reveal-delay: 90ms">
+          <div class="story-art" aria-hidden="true"><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><g class="a-ribbon"><path class="f-pink-d l" d="M46 22 h20 v22 h-20 l7 -11 Z"/><path class="f-pink-d l" d="M194 22 h-20 v22 h20 l-7 -11 Z"/><path class="f-pink l" d="M60 14 h120 v24 h-120 Z"/><text class="t-ribbon" x="120" y="30.4">held, not charged</text></g><ellipse class="cast" cx="118" cy="127" rx="56" ry="5"/><g transform="rotate(-5 100 90)"><rect class="f-acc l" x="44" y="56" width="110" height="68" rx="9"/><path class="f-plum" d="M45.2 68 h107.6 v11 h-107.6 Z"/><rect class="f-yellow lt" x="56" y="88" width="19" height="14" rx="3"/><path class="lnt" d="M62 88 v14 M56 95 h19"/><path class="ln-w" d="M56 113 h10 M70 113 h10 M84 113 h10"/><path class="sh" d="M140 56.6 h5 a8.4 8.4 0 0 1 8.4 8.4 v50 a8.4 8.4 0 0 1 -8.4 8.4 h-5 Z"/><path class="hl" d="M50 60 h46 v3 h-46 Z"/></g><g class="a-lockbody" style="transform-origin:166px 126px"><path class="ln-thick a-shackle" style="transform-origin:152px 92px" d="M152 94 v-14 a14 14 0 0 1 28 0 v14"/><rect class="f-yellow l" x="144" y="88" width="44" height="37" rx="6"/><circle class="f-ink" cx="166" cy="103" r="3.8"/><path class="f-ink" d="M164.2 104 h3.6 l1.2 8.4 h-6 Z"/><path class="sh" d="M178 88.6 h4 a5.4 5.4 0 0 1 5.4 5.4 v25 a5.4 5.4 0 0 1 -5.4 5.4 h-4 Z"/><path class="hl" d="M148 92 h4 v28 h-4 Z"/></g><path class="spark f-yellow " style="transform-origin:30px 70px" d="M30 64 q1.2 4.8 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1.2 6 -6 Z"/><path class="spark f-blue late" style="transform-origin:210px 66px" d="M210 61 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
           <h3>A hold, not a charge</h3>
           <p>Most deposits are a temporary hold on your card, released within 48 hours of the item being checked in.</p>
         </li>
-        <li class="what-scene" data-scene="ten">
-          <svg viewBox="0 0 200 170" aria-hidden="true" class="what-art" filter="url(#crayon)">
-            <ellipse cx="100" cy="158" rx="70" ry="6" class="ground"/>
-            <rect x="46" y="34" width="108" height="112" rx="10" class="paper"/>
-            <rect x="46" y="34" width="108" height="26" rx="10" class="cal-top"/>
-            <rect x="46" y="50" width="108" height="10" class="cal-top"/>
-            <path d="M70 26 v16 M130 26 v16" class="ring"/>
-            <text x="100" y="53" class="cal-title">10 DAYS</text>
-            <g class="days">
-              <circle cx="68" cy="80" r="7"/><circle cx="89" cy="80" r="7"/><circle cx="110" cy="80" r="7"/><circle cx="131" cy="80" r="7"/>
-              <circle cx="68" cy="102" r="7"/><circle cx="89" cy="102" r="7"/><circle cx="110" cy="102" r="7"/><circle cx="131" cy="102" r="7"/>
-              <circle cx="68" cy="124" r="7"/><circle cx="89" cy="124" r="7"/>
-            </g>
-            <g class="tag"><path d="M150 96 l26 -10 l10 26 l-26 10 Z" class="tag-card"/><circle cx="155" cy="100" r="2.5" class="ink-fill"/><text x="168" y="108" class="tag-text">£</text></g>
-          </svg>
+        <li data-sfx="No rush!" class="what-scene story-card reveal acc-yellow" data-scene="ten" style="--reveal-delay: 180ms">
+          <div class="story-art" aria-hidden="true"><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(16 24) scale(0.9)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><path class="cloud" transform="translate(188 12) scale(0.7)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><ellipse class="cast" cx="112" cy="126" rx="46" ry="5"/><rect class="f-paper l" x="64" y="30" width="96" height="92" rx="9"/><path class="f-acc l" d="M64 53 h96 v-14 a9 9 0 0 0 -9 -9 h-78 a9 9 0 0 0 -9 9 Z"/><text class="t-cal" x="112" y="46">10 days</text><path class="ln" d="M84 23 v13 M140 23 v13"/><circle class="day" style="--c: var(--red); animation-delay: 0.35s" cx="82.0" cy="68" r="7"/><circle class="day" style="--c: var(--blue); animation-delay: 0.57s" cx="101.4" cy="68" r="7"/><circle class="day" style="--c: var(--yellow); animation-delay: 0.79s" cx="120.8" cy="68" r="7"/><circle class="day" style="--c: var(--green); animation-delay: 1.01s" cx="140.2" cy="68" r="7"/><circle class="day" style="--c: var(--red); animation-delay: 1.23s" cx="82.0" cy="87" r="7"/><circle class="day" style="--c: var(--blue); animation-delay: 1.45s" cx="101.4" cy="87" r="7"/><circle class="day" style="--c: var(--yellow); animation-delay: 1.67s" cx="120.8" cy="87" r="7"/><circle class="day" style="--c: var(--green); animation-delay: 1.89s" cx="140.2" cy="87" r="7"/><circle class="day" style="--c: var(--red); animation-delay: 2.11s" cx="82.0" cy="106" r="7"/><circle class="day" style="--c: var(--blue); animation-delay: 2.33s" cx="101.4" cy="106" r="7"/><path class="sh" d="M151.4 53.4 h8.4 v59.6 a9 9 0 0 1 -8.4 8.8 Z"/><g class="a-swing2" style="transform-origin:160px 86px"><path class="lnt" d="M158 84 q3 -6 2 -12"/><path class="f-green l" d="M160 84 l26 -10 l10 26 l-26 10 Z"/><circle class="f-paper lt" cx="166" cy="88" r="2.6"/><text class="t-tag" x="180" y="98" transform="rotate(-21 180 94)">£</text></g><path class="spark f-yellow " style="transform-origin:44px 92px" d="M44 87 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
           <h3>Ten days from delivery</h3>
           <p>The rental clock starts when you confirm delivery. Need longer? Ask the owner for ten more.</p>
         </li>
-        <li class="what-scene" data-scene="map">
-          <svg viewBox="0 0 200 200" aria-hidden="true" class="what-art what-map" filter="url(#crayon)">
-            <g transform="translate(35 2)">
-              <path class="land" d="M37.4 183.0 L54.8 177.0 L62.9 171.6 L80.3 171.6 L90.8 168.4 L107.0 168.8 L119.6 161.0 L120.2 156.4 L112.3 153.0 L123.9 131.6 L118.7 125.0 L107.6 125.0 L105.0 112.0 L98.3 99.0 L96.4 94.0 L88.5 86.0 L85.0 71.6 L76.8 64.0 L73.9 58.0 L75.1 49.6 L79.7 41.0 L82.9 34.0 L68.7 30.0 L57.1 31.6 L68.1 11.6 L45.5 12.0 L42.0 20.0 L37.1 38.0 L39.1 54.4 L40.3 72.0 L46.1 84.0 L61.7 85.6 L63.5 95.6 L68.7 105.6 L68.7 116.0 L64.1 117.4 L49.9 118.0 L48.7 128.0 L55.9 136.0 L43.2 148.4 L57.1 152.0 L66.4 155.0 L72.2 153.6 L67.6 160.0 L54.8 160.4 L45.5 171.6 Z"/>
-              <path class="land" d="M40.3 98.0 L35.0 91.6 L33.9 80.0 L22.3 79.6 L18.8 83.0 L14.7 89.0 L8.9 95.6 L21.7 101.6 L31.0 103.0 Z"/>
-              <path id="what-route" class="route" d="M66.5 65 C 100 88, 58 118, 77.5 114.4 S 66 146, 73.5 155"/>
-              <g class="cities">
-                <circle cx="102" cy="154" r="3.2"/><circle cx="77.5" cy="114.4" r="3.2"/><circle cx="66.5" cy="65" r="3.2"/><circle cx="54.2" cy="66.8" r="3.2"/>
-                <circle cx="66.6" cy="154.4" r="3.2"/><circle cx="34.7" cy="92" r="3.2"/><circle cx="85.6" cy="108" r="3.2"/><circle cx="81.5" cy="134.4" r="3.2"/>
-                <circle cx="85" cy="84.6" r="3.2"/><circle cx="101.9" cy="167.6" r="3.2"/>
-              </g>
-              <g class="locker" transform="translate(73.5 155)"><rect x="-6" y="-14" width="12" height="12" rx="2" class="locker-box"/><path d="M-6 -8 h12 M0 -14 v12" class="ink"/></g>
-              <g class="parcel"><rect x="-5" y="-5" width="10" height="9" rx="1.5" class="parcel-box"/><path d="M-5 -1 h10 M0 -5 v9" class="ink"/>
-                <animateMotion dur="2.6s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1"><mpath href="#what-route"/></animateMotion></g>
-            </g>
-          </svg>
+        <li data-sfx="Zoom!" class="what-scene story-card reveal acc-blue" data-scene="map" style="--reveal-delay: 0ms">
+          <div class="story-art" aria-hidden="true"><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><g class="waves"><path class="ln-wave" d="M14 30 q5 -3 10 0 t10 0"/><path class="ln-wave" d="M190 40 q5 -3 10 0 t10 0"/><path class="ln-wave" d="M24 120 q5 -3 10 0 t10 0"/><path class="ln-wave" d="M196 132 q5 -3 10 0 t10 0"/><path class="ln-wave" d="M170 92 q5 -3 10 0 t10 0"/><path class="ln-wave" d="M30 76 q5 -3 10 0 t10 0"/></g><g transform="translate(40 -2) scale(0.8)"><g transform="translate(35 2)"><path class="f-land l" d="M37.4 183.0 L54.8 177.0 L62.9 171.6 L80.3 171.6 L90.8 168.4 L107.0 168.8 L119.6 161.0 L120.2 156.4 L112.3 153.0 L123.9 131.6 L118.7 125.0 L107.6 125.0 L105.0 112.0 L98.3 99.0 L96.4 94.0 L88.5 86.0 L85.0 71.6 L76.8 64.0 L73.9 58.0 L75.1 49.6 L79.7 41.0 L82.9 34.0 L68.7 30.0 L57.1 31.6 L68.1 11.6 L45.5 12.0 L42.0 20.0 L37.1 38.0 L39.1 54.4 L40.3 72.0 L46.1 84.0 L61.7 85.6 L63.5 95.6 L68.7 105.6 L68.7 116.0 L64.1 117.4 L49.9 118.0 L48.7 128.0 L55.9 136.0 L43.2 148.4 L57.1 152.0 L66.4 155.0 L72.2 153.6 L67.6 160.0 L54.8 160.4 L45.5 171.6 Z"/><path class="f-land l" d="M40.3 98.0 L35.0 91.6 L33.9 80.0 L22.3 79.6 L18.8 83.0 L14.7 89.0 L8.9 95.6 L21.7 101.6 L31.0 103.0 Z"/><path class="route" d="M66.5 65 C 100 88, 58 118, 77.5 114.4 S 66 146, 73.5 155"/><path id="what-route" d="M66.5 65 C 100 88, 58 118, 77.5 114.4 S 66 146, 73.5 155" fill="none" stroke="none"/><g class="cities"><circle class="city" style="animation-delay:0.15s" cx="102" cy="154" r="3.4"/><circle class="city" style="animation-delay:0.24s" cx="77.5" cy="114.4" r="3.4"/><circle class="city" style="animation-delay:0.33s" cx="66.5" cy="65" r="3.4"/><circle class="city" style="animation-delay:0.42s" cx="54.2" cy="66.8" r="3.4"/><circle class="city" style="animation-delay:0.51s" cx="66.6" cy="154.4" r="3.4"/><circle class="city" style="animation-delay:0.60s" cx="34.7" cy="92" r="3.4"/><circle class="city" style="animation-delay:0.69s" cx="85.6" cy="108" r="3.4"/><circle class="city" style="animation-delay:0.78s" cx="81.5" cy="134.4" r="3.4"/><circle class="city" style="animation-delay:0.87s" cx="85" cy="84.6" r="3.4"/><circle class="city" style="animation-delay:0.96s" cx="101.9" cy="167.6" r="3.4"/></g><g transform="translate(73.5 155)"><rect class="f-acc l" x="-8" y="-18" width="16" height="16" rx="2.4"/><path class="lnt" d="M-8 -10 h16 M0 -18 v16"/></g><g class="parcel"><rect class="f-kraft l" x="-6" y="-6" width="12" height="11" rx="1.6"/><path class="f-red" d="M-1.2 -5.4 h2.4 v10 h-2.4 Z"/><animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.25 1"><mpath href="#what-route"/></animateMotion></g></g></g><path class="spark f-yellow " style="transform-origin:208px 22px" d="M208 16 q1.2 4.8 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1.2 6 -6 Z"/><path class="spark f-red late" style="transform-origin:28px 104px" d="M28 100 q0.8 3.2 4 4 q-3.2 0.8 -4 4 q-0.8 -3.2 -4 -4 q3.2 -0.8 4 -4 Z"/></svg></div>
           <h3>Lockers round the corner</h3>
           <p>Collect from an InPost locker or a Post Office near you, anywhere in the UK.</p>
         </li>
-        <li class="what-scene" data-scene="clean">
-          <svg viewBox="0 0 200 170" aria-hidden="true" class="what-art" filter="url(#crayon)">
-            <ellipse cx="100" cy="158" rx="70" ry="6" class="ground"/>
-            <g class="washer" transform="translate(-39 0)"><rect x="104" y="58" width="70" height="92" rx="8" class="paper"/><path d="M104 76 h70" class="ink"/><circle cx="116" cy="67" r="3" class="ink-fill"/><circle cx="139" cy="112" r="24" class="drum"/><circle cx="139" cy="112" r="17" class="water"/></g>
-            <g class="bubbles" transform="translate(-39 0)"><circle cx="132" cy="110" r="3"/><circle cx="144" cy="104" r="2.2"/><circle cx="140" cy="118" r="2.6"/></g>
-          </svg>
+        <li data-sfx="Fresh!" class="what-scene story-card reveal acc-green" data-scene="clean" style="--reveal-delay: 90ms">
+          <div class="story-art" aria-hidden="true"><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(16 18) scale(0.9)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><ellipse class="cast" cx="120" cy="125" rx="62" ry="5"/><rect class="f-paper l" x="150" y="10" width="11" height="18"/><path class="f-white" d="M148.6 10.6 q6 -5 13.8 0 v2 h-13.8 Z"/><path class="f-deep l" d="M58 44 L72 24 H168 L182 44 Z"/><path class="f-white l" d="M70 26 q6 -5 14 -1 q8 -5 16 -1 q8 -5 16 -1 q8 -5 16 -1 q8 -5 16 -1 q8 -5 14 1 l-2 3 h-88 Z"/><rect class="f-paper l" x="64" y="44" width="112" height="78" rx="3"/><rect class="f-acc l" x="86" y="48" width="68" height="14" rx="3"/><text class="t-shop" x="120" y="58.4">Laundry</text><rect class="f-acc" x="66" y="64" width="12" height="12"/><rect class="f-white" x="78" y="64" width="12" height="12"/><rect class="f-acc" x="90" y="64" width="12" height="12"/><rect class="f-white" x="102" y="64" width="12" height="12"/><rect class="f-acc" x="114" y="64" width="12" height="12"/><rect class="f-white" x="126" y="64" width="12" height="12"/><rect class="f-acc" x="138" y="64" width="12" height="12"/><rect class="f-white" x="150" y="64" width="12" height="12"/><rect class="f-acc" x="162" y="64" width="12" height="12"/><path class="f-acc l" d="M66 75 a6 6 0 0 0 12 0 Z"/><path class="f-white l" d="M78 75 a6 6 0 0 0 12 0 Z"/><path class="f-acc l" d="M90 75 a6 6 0 0 0 12 0 Z"/><path class="f-white l" d="M102 75 a6 6 0 0 0 12 0 Z"/><path class="f-acc l" d="M114 75 a6 6 0 0 0 12 0 Z"/><path class="f-white l" d="M126 75 a6 6 0 0 0 12 0 Z"/><path class="f-acc l" d="M138 75 a6 6 0 0 0 12 0 Z"/><path class="f-white l" d="M150 75 a6 6 0 0 0 12 0 Z"/><path class="f-acc l" d="M162 75 a6 6 0 0 0 12 0 Z"/><path class="ln" d="M66 64 H174 V75"/><path class="ln" d="M66 64 V75"/><rect class="f-glass l" x="72" y="86" width="44" height="30" rx="3"/><circle class="f-paper lt" cx="94" cy="101" r="10.5"/><clipPath id="sc-port-w5"><circle cx="94" cy="101" r="7.6"/></clipPath><g clip-path="url(#sc-port-w5)"><circle class="f-glass" cx="94" cy="101" r="7.6"/><g class="a-tumble" style="transform-origin:94px 101px"><path class="f-red" d="M89 96 h6 v6 h-6 Z"/><path class="f-yellow" d="M95 101 h5 v5 h-5 Z"/><path class="f-blue" d="M88 102 h5 v4 h-5 Z"/></g></g><circle class="lnt" cx="94" cy="101" r="7.6"/><rect class="f-deep l" x="128" y="84" width="24" height="38" rx="3"/><circle class="f-yellow" cx="147" cy="104" r="2"/><rect class="f-glass lt" x="132" y="88" width="16" height="12" rx="2"/><path class="sh" d="M164 44.6 h11 v76.8 h-11 Z"/><g class="a-bubble b0"><circle class="f-white lt" cx="156" cy="6" r="4"/></g><g class="a-bubble b1"><circle class="f-white lt" cx="164" cy="2" r="2.8"/></g><g class="a-bubble b2"><circle class="f-white lt" cx="148" cy="4" r="2.4"/></g><g class="a-bubble b3"><circle class="f-white lt" cx="170" cy="10" r="3.4"/></g><g class="a-bubble b4"><circle class="f-white lt" cx="152" cy="12" r="2"/></g><path class="spark f-yellow " style="transform-origin:206px 64px" d="M206 59 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
           <h3>A fresh clean, if asked</h3>
           <p>Some owners ask for a partner laundry clean when you're done. It's arranged at checkout.</p>
         </li>
-        <li class="what-scene" data-scene="rewards">
-          <svg viewBox="0 0 200 170" aria-hidden="true" class="what-art" filter="url(#crayon)">
-            <ellipse cx="100" cy="158" rx="70" ry="6" class="ground"/>
-            <g class="stamps">
-              <g transform="translate(40 70)"><path d="M0 0 h34 l10 14 l-10 14 h-34 Z" class="stamp"/><circle cx="8" cy="14" r="3" class="ink-fill"/></g>
-              <g transform="translate(40 104)"><path d="M0 0 h34 l10 14 l-10 14 h-34 Z" class="stamp"/><circle cx="8" cy="14" r="3" class="ink-fill"/></g>
-              <g transform="translate(96 70)"><path d="M0 0 h34 l10 14 l-10 14 h-34 Z" class="stamp"/><circle cx="8" cy="14" r="3" class="ink-fill"/></g>
-            </g>
-            <g class="badge"><circle cx="128" cy="122" r="24" class="badge-dot"/><text x="128" y="120" class="badge-text">50%</text><text x="128" y="132" class="badge-small">off</text></g>
-            <path class="spark s1" d="M168 52 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/>
-            <path class="spark s2" d="M30 46 q1 4 5 5 q-4 1 -5 5 q-1 -4 -5 -5 q4 -1 5 -5z"/>
-          </svg>
-          <h3>Robe Rewards</h3>
-          <p>Every 3 rentals returned in good condition earn 50% off the rent of your next one.</p>
+        <li data-sfx="Wow!" class="what-scene story-card splash reveal acc-red" id="rewards" data-scene="rewards" style="--reveal-delay: 180ms">
+          <a class="splash-link" href="shop.html#/profile" aria-label="Robe Rewards: see your stamps in your profile"></a>
+          <div class="story-art" aria-hidden="true"><svg class="sc" viewBox="0 0 240 160" aria-hidden="true" focusable="false"><path class="hill" d="M0 114 C34 102 70 106 104 103 C142 99 188 108 240 100 V160 H0 Z"/><path class="snow" d="M0 124 C50 117 98 122 146 119 C186 117 214 122 240 119 V160 H0 Z"/><path class="snow-sh" d="M0 141 C64 135 150 145 240 137 V160 H0 Z"/><path class="cloud" transform="translate(188 16) scale(0.8)" d="M0 10 a7 7 0 0 1 9 -7 a9 9 0 0 1 17 1 a7 7 0 0 1 5 12 h-28 a5 5 0 0 1 -3 -6 Z"/><ellipse class="cast" cx="120" cy="127" rx="74" ry="5"/><g transform="translate(34 44)"><g class="a-stamp" style="--c: var(--blue); animation-delay: 0.3s; transform-origin: 22px 14px"><path class="stamp l" d="M0 0 h34 l10 14 l-10 14 h-34 Z"/><circle class="f-paper lt" cx="8" cy="14" r="3"/><path class="sh" d="M30 1.2 h3.4 l9.4 12.8 l-9.4 12.8 h-3.4 Z"/></g></g><g transform="translate(34 84)"><g class="a-stamp" style="--c: var(--yellow); animation-delay: 0.75s; transform-origin: 22px 14px"><path class="stamp l" d="M0 0 h34 l10 14 l-10 14 h-34 Z"/><circle class="f-paper lt" cx="8" cy="14" r="3"/><path class="sh" d="M30 1.2 h3.4 l9.4 12.8 l-9.4 12.8 h-3.4 Z"/></g></g><g transform="translate(90 44)"><g class="a-stamp" style="--c: var(--green); animation-delay: 1.2s; transform-origin: 22px 14px"><path class="stamp l" d="M0 0 h34 l10 14 l-10 14 h-34 Z"/><circle class="f-paper lt" cx="8" cy="14" r="3"/><path class="sh" d="M30 1.2 h3.4 l9.4 12.8 l-9.4 12.8 h-3.4 Z"/></g></g><g class="a-badge" style="transform-origin:160px 96px"><path class="f-yellow l a-burst" style="transform-origin:160px 96px" d="M160.0 60.0 L167.2 69.0 L178.0 64.8 L179.8 76.2 L191.2 78.0 L187.0 88.8 L196.0 96.0 L187.0 103.2 L191.2 114.0 L179.8 115.8 L178.0 127.2 L167.2 123.0 L160.0 132.0 L152.8 123.0 L142.0 127.2 L140.2 115.8 L128.8 114.0 L133.0 103.2 L124.0 96.0 L133.0 88.8 L128.8 78.0 L140.2 76.2 L142.0 64.8 L152.8 69.0 Z"/><circle class="f-acc l" cx="160" cy="96" r="25"/><path class="hl" d="M142 86 a20 20 0 0 1 12 -11 l1 3 a17 17 0 0 0 -10 9.4 Z"/><text class="t-badge" x="160" y="96">50%</text><text class="t-badge-s" x="160" y="109">off</text></g><rect class="confetti f-red" style="--dx:-46px; --dy:-40px; --r:200deg" x="157" y="93" width="6" height="4" rx="1"/><rect class="confetti f-blue" style="--dx:44px; --dy:-46px; --r:-160deg" x="157" y="93" width="6" height="4" rx="1"/><rect class="confetti f-green" style="--dx:52px; --dy:6px; --r:240deg" x="157" y="93" width="6" height="4" rx="1"/><rect class="confetti f-yellow" style="--dx:-40px; --dy:22px; --r:-220deg" x="157" y="93" width="6" height="4" rx="1"/><rect class="confetti f-blue" style="--dx:-12px; --dy:-54px; --r:120deg" x="157" y="93" width="6" height="4" rx="1"/><rect class="confetti f-red" style="--dx:30px; --dy:34px; --r:-140deg" x="157" y="93" width="6" height="4" rx="1"/><path class="spark f-yellow late" style="transform-origin:206px 40px" d="M206 35 q1.0 4.0 5 5 q-4.0 1.0 -5 5 q-1.0 -4.0 -5 -5 q4.0 -1.0 5 -5 Z"/></svg></div>
+          <div class="splash-copy"><h3>Robe Rewards</h3>
+          <p class="shout" aria-hidden="true">Rent 3. Next one <b>50% off!</b></p>
+          <ol class="stamps" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>50% off</li></ol>
+          <p>Every 3 rentals returned in good condition earn 50% off the rent of your next one.</p></div>
         </li>
       </ol>
     </section>
@@ -550,7 +432,7 @@
     <nav class="footer-links" aria-label="Footer">
       <a href="shop.html">Shop</a><a href="#listings">Browse</a><a href="#how-it-works">How it works</a><a href="#promises">Why Robe</a><a href="#download">Get the app</a>
     </nav>
-    <p class="footer-copy">© 2026 Robe. Not affiliated with Apple or Google.</p>
+    <p class="footer-copy">© 2026 Robe. Not affiliated with Apple or Google. <button class="gift-again" type="button">Unwrap the gift again</button></p>
   </footer>
 
   <button class="picks-toggle" type="button" aria-expanded="false" aria-controls="design-picks">Design picks</button>
@@ -565,21 +447,29 @@
   <script src="fitcheck.js?v=4"></script>
   <script src="brand-sizes.js?v=1"></script>
   <script src="fitfinder.js?v=2"></script>
-  <script src="town.js?v=6"></script>
+  <script src="voucher.js?v=2"></script>
   <script>
-    // Walking into a shop on the landing page opens it in the web shop (after logging in).
+    // the footer's "Unwrap the gift again": wrap the page back up
+    document.querySelector(".gift-again")?.addEventListener("click", () => { try { localStorage.removeItem("robeGiftOpened"); } catch (e) {} location.reload(); });
+  </script>
+  <script src="town-outlines.js?v=1"></script>
+  <script src="town.js?v=18"></script>
+  <script src="town-life.js?v=6"></script>
+  <script>
+    // Walking into a shop on the landing page opens it in the web shop (after logging in); the bus goes to every piece.
     document.addEventListener("DOMContentLoaded", function () {
       var town = document.getElementById("robe-town");
-      if (town && window.RobeTown) window.RobeTown.mount(town, function (key) { location.href = "shop.html#/shop/" + key; });
+      if (town && window.RobeTown) window.RobeTown.mount(town, function (key) { location.href = "shop.html#/shop/" + key; }, function () { location.href = "shop.html#/search"; });
     });
   </script>
-  <script src="showcase.js?v=6"></script>
+  <script src="showcase.js?v=7"></script>
   <script src="storefront.js?v=6"></script>
   <script src="figure-data.js?v=7"></script>
-  <script src="intro-motion.js?v=2"></script>
-  <script src="whatis.js?v=2"></script>
+  <script src="intro-motion.js?v=4"></script>
+  <script src="whatis.js?v=3"></script>
+  <script src="comic.js?v=1"></script>
   <script src="figure.js?v=7"></script>
   <script src="wordmark.js?v=9"></script>
-  <script src="motion.js?v=3"></script>
+  <script src="motion.js?v=5"></script>
 </body>
 </html>
