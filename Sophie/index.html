@@ -2091,6 +2091,8 @@
         bannerCtx.clearRect(0, 0, starBannerEl.width, starBannerEl.height);
       }
 
+      const gleamCtx = newLayer(1, 1).getContext('2d');
+
       function drawStarBanner(clock, popAge, starX, starY) {
         const c = bannerCtx;
         const em = bannerFont * dpr;
@@ -2137,16 +2139,27 @@
           place(p, 0);
           c.globalAlpha = p.alpha;
           c.drawImage(p.s.face, -p.s.w / 2, up(p));
-          // Drawn as fine vertical strips so the light glides smoothly through each letter
           if (p.settled < 0.99) continue;
-          const strip = Math.max(2, Math.round(em * 0.03));
-          for (let x = 0; x < p.s.w; x += strip) {
-            const d = (p.it.order + (x - p.s.w / 2) / gleamSpan - sweep) / 0.10;
-            if (d < -2.2 || d > 2.2) continue;
-            const sw = Math.min(strip, p.s.w - x);
-            c.globalAlpha = Math.exp(-d * d) * 0.42;
-            c.drawImage(p.s.sheen, x, 0, sw, p.s.h, x - p.s.w / 2, up(p), sw, p.s.h);
+          const width = 0.24 * gleamSpan;
+          const mid = (sweep - p.it.order) * gleamSpan + p.s.w / 2;
+          if (mid < -width || mid > p.s.w + width) continue;
+          // Mask a soft light band to the letter shape on a scratch canvas, then lay it on top
+          const g = gleamCtx;
+          if (g.canvas.width < p.s.w || g.canvas.height < p.s.h) {
+            g.canvas.width = Math.max(g.canvas.width, p.s.w);
+            g.canvas.height = Math.max(g.canvas.height, p.s.h);
           }
+          g.globalCompositeOperation = 'copy';
+          const band = g.createLinearGradient(mid - width, 0, mid + width, 0);
+          for (let k = 0; k <= 8; k++) {
+            band.addColorStop(k / 8, `rgba(255,217,212,${(0.42 * Math.pow(Math.sin((k / 8) * Math.PI), 2)).toFixed(3)})`);
+          }
+          g.fillStyle = band;
+          g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+          g.globalCompositeOperation = 'destination-in';
+          g.drawImage(p.s.sheen, 0, 0);
+          c.globalAlpha = 1;
+          c.drawImage(g.canvas, 0, 0, p.s.w, p.s.h, -p.s.w / 2, up(p), p.s.w, p.s.h);
         }
         c.setTransform(1, 0, 0, 1, 0, 0);
         c.globalAlpha = 1;
