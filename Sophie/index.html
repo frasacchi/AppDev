@@ -1843,54 +1843,51 @@
       let fairyDoneBurst = false;
 
       /* =========================================================================
-         8b. "BUON NATALE AMORE": PUFFY 3D GLITTER LETTERS WITH A GOLD RIM
+         8b. "BUON NATALE AMORE": ENGRAVED RED ROMAN CAPITALS WITH A GREEN GLOW
          ========================================================================= */
-      // Letter outlines from Titan One (SIL Open Font License), 1000 units per em, y pointing down
-      const LETTER_SHAPES = {
-        B: [705, 'M343 0H124Q74 0 57 -7Q40 -14 40 -29V-672Q40 -720 329 -720Q495 -720 558 -688Q622 -655 640 -604Q650 -574 650 -534Q650 -456 624 -417Q597 -378 566 -373Q613 -363 644 -327Q675 -291 675 -205Q675 -105 614 -57Q561 -15 452 -4Q406 0 343 0ZM344 -436Q395 -436 395 -504Q395 -538 382 -554Q368 -571 351 -571H319V-436ZM319 -149H344Q395 -149 395 -217Q395 -251 382 -268Q368 -284 351 -284H319Z'],
-        u: [678, 'M236 9Q124 9 80 -49Q35 -107 35 -251V-523Q35 -543 94 -562Q153 -580 218 -580Q305 -580 305 -535V-281Q305 -205 311 -170Q317 -136 341 -136Q373 -136 373 -163V-523Q373 -544 435 -562Q497 -580 570 -580Q643 -580 643 -541V-26Q643 -12 580 -6Q517 0 456 0Q395 0 394 -16L384 -81H376Q367 -45 340 -22Q326 -10 298 0Q271 9 236 9Z'],
-        o: [685, 'M343 9Q268 9 214 -4Q160 -17 116 -50Q25 -116 25 -296Q25 -456 118 -525Q205 -589 343 -589Q402 -589 444 -584Q486 -578 530 -560Q573 -542 600 -511Q626 -480 643 -426Q660 -371 660 -296Q660 -144 574 -68Q488 9 343 9ZM365 -431Q356 -444 344 -444Q331 -444 323 -436Q315 -429 308 -392Q301 -356 301 -289Q301 -222 308 -186Q315 -150 322 -143Q330 -136 342 -136Q355 -136 362 -143Q370 -150 376 -186Q383 -222 383 -276Q383 -331 380 -360Q378 -390 374 -406Q371 -422 365 -431Z'],
-        n: [673, 'M638 -332V-24Q638 -13 581 -6Q524 0 464 0Q403 0 386 -6Q368 -11 368 -24V-342Q368 -387 364 -401Q361 -415 358 -426Q351 -445 333 -445Q305 -445 305 -418V-24Q305 -13 248 -6Q192 0 132 0Q71 0 53 -6Q35 -11 35 -24V-517Q35 -538 92 -559Q150 -580 214 -580Q278 -580 286 -543L295 -499H302Q331 -557 402 -580Q431 -589 466 -589Q567 -589 602 -528Q638 -468 638 -332Z'],
-        N: [734, 'M40 -29V-643Q40 -668 98 -689Q155 -710 228 -710Q254 -710 267 -708Q301 -703 315 -665L411 -407H415V-643Q415 -668 472 -689Q529 -710 602 -710Q665 -710 682 -686Q694 -669 694 -655V-29Q694 -16 632 -8Q571 0 498 0Q424 0 417 -19L324 -265H319V-29Q319 -16 258 -8Q196 0 135 0Q74 0 57 -7Q40 -14 40 -29Z'],
-        a: [664, 'M225 9Q134 9 82 -34Q61 -52 46 -87Q30 -122 30 -169Q30 -216 52 -251Q75 -286 107 -305Q139 -324 182 -336Q247 -353 325 -353H358Q358 -394 330 -411Q318 -418 294 -418Q269 -418 234 -405Q200 -392 177 -378Q154 -365 146 -365Q128 -365 97 -412Q66 -460 66 -499Q66 -512 103 -533Q140 -554 208 -572Q275 -589 339 -589Q403 -589 450 -578Q496 -568 526 -553Q555 -538 576 -513Q596 -488 606 -468Q617 -448 622 -416Q629 -379 629 -325V-24Q629 -13 576 -6Q522 0 470 0Q417 0 402 -3Q386 -6 383 -10Q380 -14 378 -24L370 -81H362Q337 9 225 9ZM359 -157V-274Q333 -274 317 -252Q301 -230 301 -202Q301 -136 331 -136Q344 -136 352 -142Q359 -149 359 -157Z'],
-        t: [482, 'M160 -34Q87 -83 87 -238V-394H37Q26 -394 18 -417Q10 -440 10 -480Q10 -520 22 -550Q35 -581 55 -581H87V-702Q87 -733 148 -752Q208 -771 266 -771Q357 -771 357 -726V-581H431Q457 -581 457 -506Q457 -457 446 -426Q434 -394 416 -394H357V-211Q357 -184 380 -172Q403 -161 420 -161Q438 -161 442 -144Q446 -127 446 -93Q446 -26 428 -9Q410 8 346 8Q282 8 240 0Q198 -9 160 -34Z'],
-        l: [340, 'M305 -734V-24Q305 -13 248 -6Q191 0 130 0Q70 0 52 -6Q35 -11 35 -24V-716Q35 -738 92 -759Q148 -780 213 -780Q305 -780 305 -734Z'],
-        e: [640, 'M298 -226Q298 -161 360 -161Q396 -161 454 -186Q512 -210 515 -210Q534 -210 565 -153Q596 -96 596 -69Q596 -30 516 -10Q436 10 360 10Q283 10 232 -2Q180 -14 148 -32Q115 -51 90 -78Q66 -105 54 -130Q42 -154 35 -184Q25 -228 25 -275Q25 -457 120 -526Q167 -561 225 -575Q283 -589 362 -589Q615 -589 615 -413Q615 -226 331 -226ZM296 -372V-306Q325 -306 344 -329Q362 -352 362 -385Q362 -445 331 -445Q296 -445 296 -372Z'],
-        m: [981, 'M946 -330V-24Q946 -13 890 -6Q833 0 772 0Q712 0 694 -6Q676 -11 676 -24V-301Q676 -444 647 -444Q640 -444 633 -438Q626 -432 626 -417V-24Q626 -13 570 -6Q513 0 452 0Q391 0 374 -6Q356 -11 356 -24V-301Q356 -412 342 -434Q335 -444 324 -444Q305 -444 305 -417V-24Q305 -13 248 -6Q191 0 130 0Q70 0 52 -6Q35 -11 35 -24V-517Q35 -538 92 -559Q150 -580 214 -580Q278 -580 286 -543L295 -499H302Q331 -556 398 -580Q426 -589 470 -589Q558 -589 598 -499Q611 -529 663 -559Q715 -589 778 -589Q877 -589 912 -528Q946 -466 946 -330Z'],
-        r: [586, 'M305 -316V-24Q305 -13 248 -6Q192 0 132 0Q71 0 53 -6Q35 -11 35 -24V-517Q35 -536 90 -558Q146 -580 212 -580Q277 -580 285 -544L295 -498H302Q316 -536 369 -562Q422 -589 475 -589Q528 -589 550 -572Q571 -555 571 -528Q571 -502 567 -461Q563 -420 548 -372Q532 -324 507 -324Q497 -324 444 -339Q391 -354 356 -354Q322 -354 314 -344Q305 -334 305 -316Z']
-      };
-      const LETTER_STAR = (() => {
-        // Plump five-pointed star used as an ornament on either side of the greeting
-        let d = '';
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * TAU;
-          const r = i % 2 === 0 ? 330 : 172;
-          d += `${i ? 'L' : 'M'}${(330 + Math.sin(a) * r).toFixed(0)} ${(-345 - Math.cos(a) * r).toFixed(0)}`;
-        }
-        return [660, d + 'Z'];
-      })();
-      const LETTER_PAL = {
-        red:   { lo: hex('#5a0010'), mid: hex('#d80f2a'), hi: hex('#ff5a62'), flake: hex('#ffc9c2'), side: ['#a3121f', '#6d0713', '#3a0209'] },
-        green: { lo: hex('#013a1a'), mid: hex('#0b9440'), hi: hex('#4fe07f'), flake: hex('#d6ffcf'), side: ['#0c6a30', '#04441d', '#01240e'] },
-        gold:  { lo: hex('#8a4e08'), mid: hex('#f0b32e'), hi: hex('#fff0a6'), flake: hex('#fffbe0'), side: ['#a86a12', '#6e4108', '#3a2003'] }
-      };
-      const LETTER_PAD = 0.13;      // sprite margin around each glyph, in em
-      const LETTER_RIM = 0.052;     // gold rim width, in em
-      const LETTER_DEPTH = 0.15;    // extrusion depth, in em
-      const LETTER_TRACK = 0.075;   // extra tracking so neighbouring rims never collide
-      const LETTER_ASC = 0.86;
-      const LETTER_DESC = 0.06;
-      const LETTER_LINE = 1.0;
-      const LETTER_ROWS = [['Buon Natale amore'], ['Buon Natale', 'amore'], ['Buon', 'Natale', 'amore']];
+      // Outlines from Cinzel Bold (SIL Open Font License), 1000 units per em, y pointing down.
+      // Tall initials with tight, optically spaced capitals, like a classic film title.
+      const TITLE_WORDS = [
+        { width: 3.069, letters: [
+          { x: -55, x0: 55, x1: 842, d: 'M157 -96V-828Q156 -862 131 -886Q107 -911 73 -911H55V-924H437Q533 -924 609 -901Q685 -878 729 -828Q772 -779 772 -698Q772 -638 749 -595Q726 -553 689 -531Q652 -508 611 -503Q677 -498 731 -466Q784 -434 814 -381Q845 -329 845 -257Q845 -173 799 -116Q752 -58 669 -29Q585 0 474 0H55V-13H73Q107 -13 131 -38Q156 -62 157 -96ZM355 -867V-59H416Q475 -59 521 -82Q566 -104 592 -152Q618 -199 618 -273Q618 -331 600 -372Q582 -413 552 -439Q523 -465 483 -477Q444 -488 400 -488V-500Q430 -500 459 -510Q488 -520 512 -541Q535 -562 548 -597Q561 -632 561 -681Q561 -748 541 -789Q520 -830 482 -849Q444 -867 393 -867Z' },
+          { x: 696, x0: 38, x1: 788, d: 'M326 -700V-690H310Q288 -690 272 -676Q257 -662 257 -640V-260Q257 -189 280 -137Q304 -85 348 -57Q391 -29 451 -29Q512 -29 556 -56Q601 -82 625 -131Q649 -180 649 -247V-640Q649 -662 634 -676Q618 -690 596 -690H580V-700H790V-690H774Q752 -690 736 -676Q721 -662 721 -640V-253Q721 -171 686 -111Q652 -51 588 -18Q523 14 432 14Q326 14 253 -18Q180 -51 144 -110Q107 -170 107 -252V-640Q107 -662 92 -676Q76 -690 54 -690H38V-700Z' },
+          { x: 1394, x0: 55, x1: 918, d: 'M486 -785Q618 -785 716 -736Q813 -688 866 -598Q920 -509 920 -385Q920 -262 866 -172Q813 -82 716 -34Q618 15 486 15Q354 15 257 -34Q160 -82 107 -172Q54 -261 54 -385Q54 -508 107 -598Q160 -688 257 -736Q354 -785 486 -785ZM486 -31Q564 -31 620 -74Q676 -118 707 -197Q738 -276 738 -385Q738 -494 707 -573Q676 -652 620 -696Q564 -739 486 -739Q409 -739 353 -696Q296 -652 265 -573Q234 -494 234 -385Q234 -276 265 -197Q296 -118 353 -74Q409 -31 486 -31Z' },
+          { x: 2236, x0: 30, x1: 832, d: 'M108 -715 613 -234V-629Q612 -655 594 -672Q577 -690 551 -690H532V-700H835V-690H817Q792 -690 774 -672Q756 -655 755 -629V-114Q755 -77 758 -48Q761 -18 764 -2L767 14H758L252 -467L253 -71Q253 -46 271 -28Q289 -10 314 -10H333V0H30V-10H49Q74 -10 92 -28Q110 -46 110 -71V-590Q110 -646 104 -681L98 -715Z' }
+        ] },
+        { width: 4.015, letters: [
+          { x: -40, x0: 40, x1: 1100, d: 'M143 -944 809 -309V-830Q808 -865 785 -888Q762 -911 727 -911H702V-924H1102V-911H1078Q1045 -911 1022 -888Q998 -865 997 -830V-150Q997 -102 1001 -63Q1005 -24 1008 -3L1012 18H1001L333 -616L334 -94Q334 -61 358 -37Q381 -13 414 -13H440V0H40V-13H65Q98 -13 121 -37Q145 -61 145 -94V-779Q145 -853 137 -899L129 -944Z' },
+          { x: 1011, x0: -28, x1: 742, d: 'M354 -720 656 -60Q671 -36 690 -25Q714 -10 737 -10H745V0H427V-10H436Q456 -10 471 -26Q486 -43 474 -73L425 -196H190L138 -69Q132 -52 136 -39Q141 -25 153 -18Q165 -10 177 -10H186V0H-28V-10H-19Q4 -10 29 -25Q48 -36 62 -60L296 -589Q299 -595 306 -612Q314 -628 322 -649Q331 -670 338 -690Q345 -709 345 -720ZM208 -238H408L310 -484Z' },
+          { x: 1572, x0: 15, x1: 702, d: 'M706 -777V-588L696 -589V-600Q696 -651 666 -681Q636 -711 585 -712H442V-79Q443 -51 463 -31Q483 -11 511 -11H525V0H197V-11H211Q239 -11 259 -31Q279 -51 280 -79V-712H135Q85 -711 56 -681Q26 -651 26 -600V-589L15 -588V-777Q26 -772 48 -768Q70 -764 97 -760Q124 -757 147 -757H575Q598 -757 625 -760Q651 -764 674 -768Q697 -772 706 -777Z' },
+          { x: 2138, x0: -28, x1: 742, d: 'M354 -720 656 -60Q671 -36 690 -25Q714 -10 737 -10H745V0H427V-10H436Q456 -10 471 -26Q486 -43 474 -73L425 -196H190L138 -69Q132 -52 136 -39Q141 -25 153 -18Q165 -10 177 -10H186V0H-28V-10H-19Q4 -10 29 -25Q48 -36 62 -60L296 -589Q299 -595 306 -612Q314 -628 322 -649Q331 -670 338 -690Q345 -709 345 -720ZM208 -238H408L310 -484Z' },
+          { x: 2854, x0: 42, x1: 605, d: 'M606 -205 560 0H42V-10H55Q81 -10 100 -28Q118 -47 119 -73V-627Q118 -653 100 -672Q81 -690 55 -690H42V-700H346V-690H333Q307 -690 288 -672Q270 -653 269 -627V-43H400Q450 -43 488 -62Q526 -82 553 -118Q580 -155 596 -205Z' },
+          { x: 3388, x0: 42, x1: 628, d: 'M630 -213 582 0H44V-10H57Q84 -10 103 -30Q123 -49 124 -76V-652Q123 -679 103 -698Q84 -718 57 -718H44V-728H440Q463 -728 488 -731Q514 -734 536 -738Q557 -743 567 -747V-565H556V-577Q556 -625 528 -654Q503 -679 465 -683H280V-381H417Q456 -382 480 -407Q505 -433 505 -471V-478H516V-239H505V-248Q505 -286 480 -311Q456 -336 417 -337H280V-45H416Q468 -45 508 -65Q547 -85 575 -123Q603 -161 620 -213Z' }
+        ] },
+        { width: 4.079, letters: [
+          { x: 38, x0: -38, x1: 980, d: 'M467 -950 866 -79Q886 -48 911 -33Q942 -13 973 -13H983V0H564V-13H576Q602 -13 622 -35Q642 -57 626 -96L561 -259H251L182 -91Q174 -69 180 -51Q186 -33 202 -23Q218 -13 234 -13H246V0H-37V-13H-25Q5 -13 38 -33Q63 -48 82 -79L391 -777Q395 -785 405 -807Q414 -829 426 -857Q437 -884 446 -910Q455 -936 455 -950ZM275 -314H539L409 -639Z' },
+          { x: 1041, x0: -8, x1: 962, d: 'M780 -714H789L875 -68Q881 -42 900 -27Q921 -10 947 -10H963V0H663V-9H678Q695 -9 706 -22Q717 -36 717 -52V-55L678 -414L491 -90L481 -73Q471 -55 462 -30Q452 -5 452 20H442L185 -412L146 -55V-52Q146 -36 158 -22Q169 -9 185 -9H200V0H-9V-10H7Q34 -10 55 -27Q73 -40 78 -64L163 -714H172L483 -204Z' },
+          { x: 1855, x0: 55, x1: 918, d: 'M486 -785Q618 -785 716 -736Q813 -688 866 -598Q920 -509 920 -385Q920 -262 866 -172Q813 -82 716 -34Q618 15 486 15Q354 15 257 -34Q160 -82 107 -172Q54 -261 54 -385Q54 -508 107 -598Q160 -688 257 -736Q354 -785 486 -785ZM486 -31Q564 -31 620 -74Q676 -118 707 -197Q738 -276 738 -385Q738 -494 707 -573Q676 -652 620 -696Q564 -739 486 -739Q409 -739 353 -696Q296 -652 265 -573Q234 -494 234 -385Q234 -276 265 -197Q296 -118 353 -74Q409 -31 486 -31Z' },
+          { x: 2691, x0: 45, x1: 788, d: 'M122 -73V-627Q121 -653 102 -672Q84 -690 58 -690H45V-700H388Q433 -700 476 -690Q519 -680 552 -658Q586 -636 606 -600Q626 -564 626 -511Q626 -469 608 -428Q591 -386 555 -356Q519 -327 462 -321Q494 -311 520 -285Q547 -259 564 -233Q565 -231 576 -215Q586 -199 602 -176Q617 -152 634 -128Q651 -104 665 -86Q687 -59 705 -42Q723 -26 743 -18Q763 -11 789 -10V0H691Q637 0 593 -10Q549 -19 515 -42Q481 -65 456 -104Q448 -116 438 -134Q429 -153 419 -174Q409 -195 400 -214Q390 -234 383 -250Q376 -266 373 -275Q360 -307 342 -323Q325 -339 305 -342V-352H336Q363 -352 388 -363Q414 -374 434 -399Q454 -424 462 -468Q464 -477 466 -489Q467 -501 466 -516Q463 -588 430 -622Q397 -655 348 -656Q334 -657 318 -656Q301 -656 288 -656H272V-73Q272 -47 291 -28Q310 -10 336 -10H348V0H45V-10H58Q84 -10 102 -28Q121 -47 122 -73Z' },
+          { x: 3452, x0: 42, x1: 628, d: 'M630 -213 582 0H44V-10H57Q84 -10 103 -30Q123 -49 124 -76V-652Q123 -679 103 -698Q84 -718 57 -718H44V-728H440Q463 -728 488 -731Q514 -734 536 -738Q557 -743 567 -747V-565H556V-577Q556 -625 528 -654Q503 -679 465 -683H280V-381H417Q456 -382 480 -407Q505 -433 505 -471V-478H516V-239H505V-248Q505 -286 480 -311Q456 -336 417 -337H280V-45H416Q468 -45 508 -65Q547 -85 575 -123Q603 -161 620 -213Z' }
+        ] }
+      ];
+      const TITLE_ROWS = [[[0, 1, 2]], [[0, 1], [2]], [[0], [1], [2]]];
+      const TITLE_CAP = 0.93;       // height of the tall initials, in em
+      const TITLE_LINE = 1.16;      // distance between rows, in em
+      const TITLE_GAP = 0.40;       // space between words, in em
+      const TITLE_PAD = 0.06;       // sprite margin, in em
+      const TITLE_GLOW = 0.62;      // margin around the glow sprite, in em
+      const TITLE_DEPTH = 0.045;    // thickness of the letters, in em
+      const TITLE_LO = hex('#7a0214');
+      const TITLE_MID = hex('#d5102b');
+      const TITLE_HI = hex('#ff5560');
 
       const bannerCtx = starBannerEl.getContext('2d');
       let bannerItems = [];
       let bannerJobs = [];
-      let bannerSprites = new Map();
       let bannerFont = 0;
       let bannerKey = '';
+      let bannerHalf = 1;       // half the width of the widest row, in CSS px
       let bannerTop = 0;        // block top relative to the star's centre (CSS px, negative = above)
-      let bannerGlint = null;
 
       // Squared-distance transform (Felzenszwalb): distance from each pixel to the nearest "on" pixel
       function distanceField(on, w, h) {
@@ -1948,101 +1945,51 @@
         return c;
       };
 
-      // Sculpt one letter: inflated enamel face + rounded gold rim, lit per pixel, plus twinkle layers
-      function bakeLetter(shape, palName, em) {
-        const pal = LETTER_PAL[palName];
-        const pad = LETTER_PAD * em;
-        const w = Math.ceil((shape[0] / 1000) * em + pad * 2);
-        const h = Math.ceil((LETTER_ASC + LETTER_DESC) * em + pad * 2);
-        const path = new Path2D(shape[1]);
-        const mask = rim => {
-          const c = newLayer(w, h).getContext('2d', { willReadFrequently: true });
-          c.translate(pad, pad + LETTER_ASC * em);
-          c.scale(em / 1000, em / 1000);
-          c.fill(path);
-          if (rim) {
-            c.lineJoin = 'round';
-            c.lineWidth = LETTER_RIM * 2000;
-            c.stroke(path);
-          }
-          return c;
-        };
-        const inner = mask(false).getImageData(0, 0, w, h).data;
-        const outerCtx = mask(true);
-        const outer = outerCtx.getImageData(0, 0, w, h).data;
+      // Sculpt one letter: a softly chiselled red face, its dark edge, and a green halo
+      function bakeLetter(letter, em) {
+        const pad = Math.ceil(TITLE_PAD * em);
+        const w = Math.ceil(((letter.x1 - letter.x0) / 1000) * em) + pad * 2;
+        const h = Math.ceil((TITLE_CAP + 0.03) * em) + pad * 2;
+        const maskCtx = newLayer(w, h).getContext('2d', { willReadFrequently: true });
+        maskCtx.translate(pad - (letter.x0 / 1000) * em, pad + TITLE_CAP * em);
+        maskCtx.scale(em / 1000, em / 1000);
+        maskCtx.fill(new Path2D(letter.d));
+        const mask = maskCtx.getImageData(0, 0, w, h).data;
 
         const size = w * h;
-        const isIn = new Uint8Array(size), isOut = new Uint8Array(size);
+        const outside = new Uint8Array(size);
+        for (let i = 0; i < size; i++) outside[i] = mask[i * 4 + 3] > 127 ? 0 : 1;
+        const relief = distanceField(outside, w, h);
+        const bevel = 0.075 * em;
         for (let i = 0; i < size; i++) {
-          isIn[i] = inner[i * 4 + 3] > 127 ? 1 : 0;
-          isOut[i] = 1 - isIn[i];
+          const q = 1 - Math.min(1, relief[i] / bevel);
+          relief[i] = bevel * 0.62 * (1 - q * q);
         }
-        const dOut = distanceField(isIn, w, h);
-        const dIn = distanceField(isOut, w, h);
-        const rimPx = LETTER_RIM * em;
-        const puff = 0.115 * em;
-        const relief = new Float32Array(size);
-        for (let i = 0; i < size; i++) {
-          if (isIn[i]) {
-            const q = 1 - Math.min(1, dIn[i] / puff);
-            relief[i] = puff * 0.78 * Math.sqrt(1 - q * q);
-          } else {
-            const q = clamp((dOut[i] / rimPx) * 2 - 1, -1, 1);
-            relief[i] = rimPx * 0.85 * Math.sqrt(1 - q * q);
-          }
-        }
-        blurField(relief, w, h, Math.max(1, Math.round(em * 0.010)));
+        blurField(relief, w, h, Math.max(1, Math.round(em * 0.018)));
 
         const face = newLayer(w, h);
         const faceCtx = face.getContext('2d');
         const out = faceCtx.createImageData(w, h);
-        const twinkle = [0, 1, 2].map(() => faceCtx.createImageData(w, h));
-        const flakePx = Math.max(1.5, em * 0.019);
-
         for (let y = 1; y < h - 1; y++) {
           for (let x = 1; x < w - 1; x++) {
             const i = y * w + x;
             const o = i * 4;
-            const alpha = outer[o + 3];
+            const alpha = mask[o + 3];
             if (!alpha) continue;
             const gx = (relief[i - 1] - relief[i + 1]) * 0.5;
             const gy = (relief[i - w] - relief[i + w]) * 0.5;
             const inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
-            const nx = gx * inv, ny = gy * inv, nz = inv;
-            const diff = Math.max(0, nx * -0.42 + ny * -0.64 + nz * 0.64);
-            const half = Math.max(0, nx * -0.23 + ny * -0.36 + nz * 0.905);
-
-            // Polished gold: bands of light and shadow that follow the rim's curve
-            const tone = clamp(0.10 + diff * 0.95 + 0.13 * Math.sin(ny * 7 + nx * 4), 0, 1);
-            const spark = Math.pow(half, 26);
-            const rimR = lerp(lerp(104, 236, smooth(0.0, 0.55, tone)), 255, smooth(0.55, 1, tone));
-            const rimG = lerp(lerp(54, 164, smooth(0.0, 0.55, tone)), 236, smooth(0.55, 1, tone));
-            const rimB = lerp(lerp(4, 36, smooth(0.0, 0.55, tone)), 158, smooth(0.55, 1, tone));
-
-            // Glitter: every tilted flake catches the light a little differently
-            const fx = Math.floor((x * 0.90 + y * 0.44) / flakePx);
-            const fy = Math.floor((y * 0.90 - x * 0.44) / flakePx);
-            const h1 = hash(fx, fy, 3), h2 = hash(fx, fy, 11);
-            const lit = clamp(diff * 1.02 + (h1 - 0.5) * 0.52, 0, 1);
-            let c = lit < 0.55 ? mix3(pal.lo, pal.mid, lit / 0.55) : mix3(pal.mid, pal.hi, (lit - 0.55) / 0.45);
-            if (h2 > 0.90) c = mix3(c, pal.flake, 0.30 + 0.45 * diff);
-            const gloss = Math.pow(half, 34) * 0.55;
-
-            const m = inner[o + 3] / 255;
-            out.data[o] = lerp(rimR + 90 * spark, c[0] + 255 * gloss, m);
-            out.data[o + 1] = lerp(rimG + 90 * spark, c[1] + 255 * gloss, m);
-            out.data[o + 2] = lerp(rimB + 90 * spark, c[2] + 255 * gloss, m);
+            const diff = Math.max(0, (gx * -0.42 + gy * -0.60 + 0.68) * inv);
+            const gloss = Math.pow(Math.max(0, (gx * -0.23 + gy * -0.33 + 0.916) * inv), 40) * 0.10;
+            // Slightly richer towards the foot of each letter
+            const tone = clamp(diff * 0.92 - 0.10 * (y / h), 0, 1);
+            const c = tone < 0.55
+              ? mix3(TITLE_LO, TITLE_MID, tone / 0.55)
+              : mix3(TITLE_MID, TITLE_HI, (tone - 0.55) / 0.45);
+            out.data[o] = c[0] + 255 * gloss;
+            out.data[o + 1] = c[1] + 200 * gloss;
+            out.data[o + 2] = c[2] + 190 * gloss;
             out.data[o + 3] = alpha;
-
-            const h3 = hash(fx, fy, 23);
-            if (m > 0.5 && h3 < 0.17) {
-              const tw = twinkle[Math.floor((h3 / 0.17) * 3)].data;
-              const gold = h1 > 0.62;
-              tw[o] = 255;
-              tw[o + 1] = gold ? 226 : 250;
-              tw[o + 2] = gold ? 120 : 236;
-              tw[o + 3] = 120 + 135 * h2;
-            }
           }
         }
         faceCtx.putImageData(out, 0, 0);
@@ -2050,28 +1997,28 @@
         const tint = colour => {
           const c = newLayer(w, h);
           const cc = c.getContext('2d');
-          cc.drawImage(outerCtx.canvas, 0, 0);
+          cc.drawImage(maskCtx.canvas, 0, 0);
           cc.globalCompositeOperation = 'source-in';
           cc.fillStyle = colour;
           cc.fillRect(0, 0, w, h);
           return c;
         };
-        const shadow = newLayer(w + Math.ceil(em * 0.6), h + Math.ceil(em * 0.6));
-        const sc = shadow.getContext('2d');
-        sc.shadowColor = 'rgba(2,2,8,0.95)';
-        sc.shadowBlur = em * 0.20;
-        sc.shadowOffsetX = 4000;
-        sc.drawImage(outerCtx.canvas, em * 0.3 - 4000, em * 0.3);
 
-        return {
-          w, h, face, shadow,
-          side: pal.side.map(tint),
-          twinkle: twinkle.map(data => {
-            const c = newLayer(w, h);
-            c.getContext('2d').putImageData(data, 0, 0);
-            return c;
-          })
+        // Christmas-green halo: a wide soft bloom plus a tighter, brighter aura
+        const margin = Math.ceil(TITLE_GLOW * em);
+        const glow = newLayer(w + margin * 2, h + margin * 2);
+        const gc = glow.getContext('2d');
+        const bloom = (colour, blur, times) => {
+          gc.shadowColor = colour;
+          gc.shadowBlur = blur * em;
+          gc.shadowOffsetX = 4000;
+          for (let k = 0; k < times; k++) gc.drawImage(maskCtx.canvas, margin - 4000, margin);
         };
+        bloom('rgba(0,138,56,0.95)', 0.52, 2);
+        bloom('rgba(6,176,70,0.95)', 0.22, 2);
+        bloom('rgba(38,226,100,1)', 0.075, 2);
+
+        return { w, h, pad, margin, face, glow, edge: tint('#4a0210'), sheen: tint('#ffd9d4') };
       }
 
       // Choose one, two or three rows: whichever gives the biggest letters above the top star
@@ -2081,50 +2028,47 @@
         const finalScale = Math.min(baseScale, usableH * 0.285);
         const starY = (usableH * 0.59 + finalScale * 0.08 - STAR_Y * finalScale) / dpr;
         const starR = (0.18 * finalScale) / dpr;
-        const roomH = Math.max(44, starY - starR - 14);
-        const roomW = Math.min(vw - 20, 1180);
-        const starW = LETTER_STAR[0] / 1000;
+        const roomH = Math.max(44, starY - starR - 22);
+        const roomW = Math.min(vw - 36, 1120);
 
         let best = null;
-        LETTER_ROWS.forEach((rows, r) => {
-          const widths = rows.map(row => [...row].reduce(
-            (sum, ch) => sum + (ch === ' ' ? 0.30 : LETTER_SHAPES[ch][0] / 1000 + LETTER_TRACK), 0));
-          // The gold stars flank the last row
-          widths[rows.length - 1] += 2 * (starW + 0.20);
-          const font = Math.min(roomW / Math.max(...widths), roomH / (rows.length * LETTER_LINE + 0.12), 96);
-          if (!best || font > best.font * 1.08) best = { rows, r, widths, font };
-        });
+        for (const rows of TITLE_ROWS) {
+          const widths = rows.map(row =>
+            row.reduce((sum, wi) => sum + TITLE_WORDS[wi].width, (row.length - 1) * TITLE_GAP));
+          const tall = TITLE_CAP + (rows.length - 1) * TITLE_LINE;
+          const font = Math.min(roomW / Math.max(...widths), roomH / tall, 92);
+          if (!best || font > best.font * 1.08) best = { rows, widths, tall, font };
+        }
 
         const font = Math.floor(best.font);
-        const blockH = font * (best.rows.length * LETTER_LINE);
-        bannerTop = -(starR + 8 + blockH);
+        bannerTop = -(starR + 12 + font * best.tall);
+        const key = `${font}@${dpr}`;
+        const kept = key === bannerKey ? new Map(bannerItems.map(it => [it.letter, it.sprite])) : new Map();
+        bannerKey = key;
+        bannerFont = font;
         bannerItems = [];
+        const half = Math.max(...best.widths) / 2;
+        bannerHalf = half * font;
         best.rows.forEach((row, r) => {
-          let x = (-best.widths[r] / 2) * font;
-          const y = (r + 0.86) * LETTER_LINE * font;
-          const last = r === best.rows.length - 1;
-          const add = (shape, key, pal) => {
-            const adv = shape[0] / 1000 + LETTER_TRACK;
-            bannerItems.push({ shape, key: key + pal, pal, x: x + (adv * font) / 2, y });
-            x += adv * font;
-          };
-          if (last) { add(LETTER_STAR, '*', 'gold'); x += 0.125 * font; }
-          for (const ch of row) {
-            if (ch === ' ') { x += 0.30 * font; continue; }
-            // Red and green alternate letter by letter through the whole greeting
-            const n = bannerItems.filter(it => it.pal !== 'gold').length;
-            add(LETTER_SHAPES[ch], ch, n % 2 === 0 ? 'red' : 'green');
+          let x = -best.widths[r] / 2;
+          for (const wi of row) {
+            const word = TITLE_WORDS[wi];
+            for (const letter of word.letters) {
+              const left = x + (letter.x + letter.x0) / 1000;
+              const centre = left + (letter.x1 - letter.x0) / 2000;
+              bannerItems.push({
+                letter,
+                x: centre * font,
+                y: (TITLE_CAP + r * TITLE_LINE) * font,
+                off: centre / half,
+                order: centre / half + r * 0.35,
+                sprite: kept.get(letter) || null
+              });
+            }
+            x += word.width + TITLE_GAP;
           }
-          if (last) { x += 0.125 * font; add(LETTER_STAR, '*', 'gold'); }
         });
-        // Gentle arch: the middle of each row sits a touch higher than its ends
-        const half = Math.max(...best.widths) * font * 0.5;
-        const reach = Math.max(...bannerItems.map(it => Math.abs(it.x)));
-        bannerItems.forEach((it, idx) => {
-          it.idx = idx;
-          it.off = it.x / half;
-          it.y += (it.x / reach) * (it.x / reach) * font * 0.10;
-        });
+        bannerJobs = bannerItems.filter(it => !it.sprite);
 
         const cw = Math.round(vw * dpr);
         const chh = Math.round(Math.min(H, (starY + 70) * dpr));
@@ -2134,25 +2078,11 @@
           starBannerEl.style.width = `${cw / dpr}px`;
           starBannerEl.style.height = `${chh / dpr}px`;
         }
-
-        const key = `${font}@${dpr}`;
-        bannerFont = font;
-        if (key !== bannerKey) {
-          bannerKey = key;
-          bannerSprites = new Map();
-        }
-        const wanted = new Set();
-        bannerJobs = [];
-        for (const it of bannerItems) {
-          if (bannerSprites.has(it.key) || wanted.has(it.key)) continue;
-          wanted.add(it.key);
-          bannerJobs.push(it);
-        }
       }
 
       function bakeNextLetter() {
         const job = bannerJobs.pop();
-        if (job) bannerSprites.set(job.key, bakeLetter(job.shape, job.pal, bannerFont * dpr));
+        if (job) job.sprite = bakeLetter(job.letter, bannerFont * dpr);
       }
 
       function hideStarBanner() {
@@ -2161,104 +2091,64 @@
         bannerCtx.clearRect(0, 0, starBannerEl.width, starBannerEl.height);
       }
 
-      function drawGlint(x, y, r, alpha) {
-        if (!bannerGlint) {
-          bannerGlint = newLayer(96, 96);
-          const g = bannerGlint.getContext('2d');
-          g.translate(48, 48);
-          const halo = g.createRadialGradient(0, 0, 0, 0, 0, 30);
-          halo.addColorStop(0, 'rgba(255,244,196,0.85)');
-          halo.addColorStop(1, 'rgba(255,214,110,0)');
-          g.fillStyle = halo;
-          g.fillRect(-48, -48, 96, 96);
-          g.fillStyle = '#fffdf0';
-          g.beginPath();
-          for (let i = 0; i < 4; i++) {
-            const a = (i * Math.PI) / 2;
-            const b = a + Math.PI / 4;
-            g.lineTo(Math.cos(a) * 46, Math.sin(a) * 46);
-            g.lineTo(Math.cos(b) * 6, Math.sin(b) * 6);
-          }
-          g.fill();
-        }
-        bannerCtx.globalAlpha = alpha;
-        bannerCtx.drawImage(bannerGlint, x - r, y - r, r * 2, r * 2);
-      }
-
       function drawStarBanner(clock, popAge, starX, starY) {
         const c = bannerCtx;
         const em = bannerFont * dpr;
-        const pad = LETTER_PAD * em;
         c.setTransform(1, 0, 0, 1, 0, 0);
         c.globalAlpha = 1;
         c.clearRect(0, 0, starBannerEl.width, starBannerEl.height);
 
-        const top = Math.max(6 * dpr, starY + bannerTop * dpr);
+        const top = Math.max(12 * dpr, starY + bannerTop * dpr);
         const poses = bannerItems.map(it => {
-          const u = reduced ? 1 : clamp((popAge - Math.abs(it.off) * 0.30) / 0.75, 0, 1);
-          // Elastic overshoot so every letter springs right out of the star
-          const e = u >= 1 ? 1 : 1 + 2.15 * Math.pow(u - 1, 3) + 1.15 * Math.pow(u - 1, 2);
-          const sway = reduced ? 0.22 : 0.40 * Math.sin(clock * 1.25 - it.off * 1.7);
-          const turn = sway + (1 - ease(u)) * TAU * 0.5 * (it.off < 0 ? -1 : 1);
-          const bob = reduced ? 0 : Math.sin(clock * 2.0 + it.idx * 0.42) * 0.022 * em * u;
+          // Letters rise out of the star and settle softly into place
+          const u = reduced ? 1 : clamp((popAge - Math.abs(it.off) * 0.35) / 1.25, 0, 1);
+          const e = 1 - Math.pow(1 - u, 3.2);
           return {
             it,
-            sprite: bannerSprites.get(it.key),
+            s: it.sprite,
             x: lerp(starX, starX + it.x * dpr, e),
-            y: lerp(starY, top + it.y * dpr, e) + bob,
-            size: Math.max(0.04, e),
-            alpha: clamp(u * 3, 0, 1),
-            cos: Math.max(0.12, Math.abs(Math.cos(turn))),
-            sin: Math.sin(turn)
+            y: lerp(starY, top + it.y * dpr, e),
+            size: 0.12 + 0.88 * e,
+            alpha: smooth(0, 0.45, u),
+            settled: smooth(0.55, 1, u)
           };
         });
+        const place = (p, dy) => c.setTransform(p.size, 0, 0, p.size, p.x, p.y + dy * p.size);
+        const up = p => -(p.s.pad + TITLE_CAP * em);
 
-        const place = (p, dx, dy) => {
-          c.setTransform(p.size * p.cos, 0, 0, p.size, p.x + dx * p.size, p.y + dy * p.size);
-          c.globalAlpha = p.alpha;
-        };
-        const left = p => -p.sprite.w / 2;
-        const up = -(pad + LETTER_ASC * em);
-
+        const breath = reduced ? 0.9 : 0.86 + 0.14 * Math.sin(clock * 1.5);
         for (const p of poses) {
-          place(p, 0, 0.05 * em);
-          c.drawImage(p.sprite.shadow, left(p) - em * 0.3, up - em * 0.3);
+          place(p, 0);
+          c.globalAlpha = p.alpha * breath * (0.6 + 0.4 * p.settled);
+          c.drawImage(p.s.glow, -p.s.w / 2 - p.s.margin, up(p) - p.s.margin);
         }
-        // Solid sides: stacked slices that slide with each letter's turn, giving real depth
-        const slices = Math.max(6, Math.round((LETTER_DEPTH * em) / (1.6 * dpr)));
-        for (let s = slices; s >= 1; s--) {
-          const z = s / slices;
-          const shade = z > 0.7 ? 2 : z > 0.3 ? 1 : 0;
+        const slices = Math.max(2, Math.round((TITLE_DEPTH * em) / dpr));
+        for (let k = slices; k >= 1; k--) {
           for (const p of poses) {
-            place(p, -p.sin * LETTER_DEPTH * em * z * 0.9, LETTER_DEPTH * em * z * 0.72);
-            c.drawImage(p.sprite.side[shade], left(p), up);
+            place(p, (k / slices) * TITLE_DEPTH * em);
+            c.globalAlpha = p.alpha;
+            c.drawImage(p.s.edge, -p.s.w / 2, up(p));
           }
         }
+        // A slow gleam passes across the words every few seconds
+        const sweep = reduced ? -9 : ((clock * 0.62) % 4.2) - 1.6;
+        const gleamSpan = bannerHalf * dpr;
         for (const p of poses) {
-          place(p, 0, 0);
-          c.drawImage(p.sprite.face, left(p), up);
-          for (let k = 0; k < 3; k++) {
-            // Flakes flash as the letter turns through the light
-            const tw = reduced ? 0.35 : Math.pow(Math.max(0, Math.sin(clock * 2.3 + p.sin * 5 + p.it.idx * 1.3 + k * 2.1)), 2);
-            if (tw < 0.03) continue;
-            c.globalAlpha = p.alpha * tw * 0.9;
-            c.drawImage(p.sprite.twinkle[k], left(p), up);
+          place(p, 0);
+          c.globalAlpha = p.alpha;
+          c.drawImage(p.s.face, -p.s.w / 2, up(p));
+          // Drawn as fine vertical strips so the light glides smoothly through each letter
+          if (p.settled < 0.99) continue;
+          const strip = Math.max(2, Math.round(em * 0.03));
+          for (let x = 0; x < p.s.w; x += strip) {
+            const d = (p.it.order + (x - p.s.w / 2) / gleamSpan - sweep) / 0.10;
+            if (d < -2.2 || d > 2.2) continue;
+            const sw = Math.min(strip, p.s.w - x);
+            c.globalAlpha = Math.exp(-d * d) * 0.42;
+            c.drawImage(p.s.sheen, x, 0, sw, p.s.h, x - p.s.w / 2, up(p), sw, p.s.h);
           }
         }
-
-        // A few big star glints wandering across the gold
         c.setTransform(1, 0, 0, 1, 0, 0);
-        if (popAge > 0.9) {
-          for (let g = 0; g < 6; g++) {
-            const beat = (reduced ? 0.5 : clock * 0.55) + g * 0.37;
-            const turn = Math.floor(beat);
-            const life = Math.sin((beat - turn) * Math.PI);
-            const p = poses[Math.floor(hash(turn, g, 91) * poses.length)];
-            const gx = p.x + (hash(turn, g, 92) - 0.5) * p.sprite.w * 0.62 * p.cos;
-            const gy = p.y - hash(turn, g, 93) * 0.70 * em;
-            drawGlint(gx, gy, em * 0.24 * life, life);
-          }
-        }
         c.globalAlpha = 1;
       }
 
@@ -3643,6 +3533,11 @@
         cx = W * 0.5;
         baseCy = usableH * 0.5 + baseScale * 0.08;
         cy = baseCy;
+        if (eggStage === 'solved') {
+          // Keep the finale framing steady if the grid is rebuilt while the greeting is showing
+          scale = Math.min(baseScale, usableH * 0.285);
+          cy = usableH * 0.59 + scale * 0.08;
+        }
 
         buildScene();
         measureOpenBand();
@@ -3841,6 +3736,7 @@
             seen = 0;
             slow = 0;
             resize();
+            render(time);
           }
         }
 
