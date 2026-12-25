@@ -1,0 +1,3872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Albero di Sophie</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --night: #05050a;
+      --petal: #f2e6c9;
+      --stem: #7fae72;
+      --gold: #f2c24a;
+      --aurora: #5ef2d6;
+      --dim: #8d8a95;
+      --line: #2b2a33;
+      --font-display: Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+      color-scheme: dark;
+    }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      background: var(--night);
+      color: var(--petal);
+      font: 14px/1.4 system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+    }
+
+    #view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #view.dragging {
+      cursor: grabbing;
+    }
+
+    #view.pointer {
+      cursor: pointer;
+    }
+
+    #bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding-left: max(12px, env(safe-area-inset-left, 0px));
+      padding-right: max(12px, env(safe-area-inset-right, 0px));
+      padding-block: 10px max(10px, env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(5, 5, 10, 0.96) 52%, rgba(5, 5, 10, 0));
+      z-index: 25;
+    }
+
+    #title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    #name {
+      font: italic 400 1.08rem/1.2 var(--font-display);
+      margin: 0;
+      color: var(--petal);
+    }
+
+    #guide {
+      font: 500 0.78rem/1.3 var(--font-mono);
+      /* Exact turquoise tip color (#5ef2d6) matching the riddle activation flowers */
+      color: var(--aurora);
+      text-shadow: 0 0 12px rgba(94, 242, 214, 0.34);
+      letter-spacing: 0.02em;
+      min-width: 0;
+      flex: 1 1 100%;
+      order: 3;
+      text-align: center;
+      transition: opacity 0.35s ease;
+    }
+
+    #guide.hidden {
+      opacity: 0;
+    }
+
+    @media (min-width: 720px) {
+      #bar {
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 14px max(14px, env(safe-area-inset-bottom, 0px));
+      }
+      #name {
+        font-size: 1.35rem;
+      }
+      #guide {
+        font-size: 0.85rem;
+        flex: 1 1 auto;
+        order: 0;
+      }
+    }
+
+    #riddle-panel {
+      position: absolute;
+      left: 50%;
+      bottom: 64px;
+      transform: translateX(-50%) translateY(8px);
+      max-width: min(92vw, 680px);
+      padding: 8px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(94, 242, 214, 0.28);
+      background: rgba(8, 10, 18, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font: 0.74rem/1.35 var(--font-mono);
+      color: var(--petal);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #riddle-panel.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #riddle-panel b {
+      color: var(--aurora);
+      font-weight: 500;
+    }
+
+    #riddle-panel span.traced {
+      color: var(--gold);
+      letter-spacing: 0.14em;
+      font-weight: 600;
+    }
+
+    #controls {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    button {
+      font: 0.72rem/1 var(--font-mono);
+      color: var(--petal);
+      background: rgba(12, 13, 22, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 11px;
+      min-height: 32px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover {
+      border-color: var(--stem);
+      color: var(--stem);
+      background: rgba(20, 24, 34, 0.92);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--petal);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       Interactive Responsive ASCII Poem Overlay (Poem on Top + Word Boxes)
+       ========================================================================= */
+    #poem-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: max(8px, env(safe-area-inset-top, 0px));
+      padding-left: max(10px, env(safe-area-inset-left, 0px));
+      padding-right: max(10px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(76px, calc(66px + env(safe-area-inset-bottom, 0px)));
+      gap: 7px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    #poem-overlay.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #poem-progress {
+      font: 500 clamp(11px, 3vw, 13px)/1.3 var(--font-mono);
+      color: var(--petal);
+      background: rgba(7, 9, 16, 0.80);
+      border: 1px solid rgba(94, 242, 214, 0.30);
+      border-radius: 999px;
+      padding: 5px 13px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      max-width: min(95vw, 620px);
+      flex-shrink: 0;
+    }
+
+    #poem-progress b {
+      color: var(--aurora);
+      font-weight: 600;
+    }
+
+    #poem-progress .gold {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    #poem-stanzas-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: min(97vw, 720px);
+      padding: 9px 10px;
+      border-radius: 14px;
+      background: rgba(5, 6, 12, 0.78);
+      border: 1px solid rgba(94, 242, 214, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.50);
+      pointer-events: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex-shrink: 0;
+      transition: opacity 0.55s ease 0.38s, transform 0.55s ease 0.38s, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    #poem-overlay.solved #poem-stanzas-wrap {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      border-color: rgba(242, 194, 74, 0.72);
+      box-shadow: 0 0 40px rgba(242, 194, 74, 0.35);
+      pointer-events: none;
+    }
+
+    #poem-overlay.solved #poem-progress {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.45s ease 0.2s, transform 0.45s ease 0.2s;
+    }
+
+    #poem-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .poem-line {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 25px;
+    }
+
+    .poem-fixed,
+    .poem-slot,
+    .chunk-tile,
+    #drag-ghost {
+      font-family: var(--font-mono);
+      font-size: clamp(10.5px, 2.95vw, 15.5px);
+      line-height: 1.2;
+      white-space: nowrap;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      flex-shrink: 0;
+    }
+
+    .poem-fixed {
+      color: var(--petal);
+      padding: 3px 1px;
+      text-shadow: 0 0 10px rgba(242, 230, 201, 0.16);
+    }
+
+    #poem-overlay.solved .poem-fixed {
+      color: #ffde68;
+      text-shadow: 0 0 12px rgba(242, 194, 74, 0.58);
+      transition: color 0.3s ease, text-shadow 0.3s ease;
+    }
+
+    .poem-slot,
+    .chunk-tile,
+    #drag-ghost {
+      touch-action: none;
+    }
+
+    .poem-slot {
+      position: relative;
+      cursor: pointer;
+      padding: 3px 5px;
+      min-height: 24px;
+      transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    /* Proportional empty boxes matching each blank's word count & character lengths */
+    .poem-slot.empty {
+      background: rgba(11, 18, 28, 0.72);
+      border: 1.5px solid rgba(94, 242, 214, 0.52);
+      box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(94, 242, 214, 0.08);
+      gap: 1ch;
+      padding: 3px 5px;
+    }
+
+    .poem-slot.empty::after {
+      content: "?";
+      position: absolute;
+      top: -6px;
+      right: -5px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: rgba(10, 24, 30, 0.94);
+      border: 1px solid rgba(94, 242, 214, 0.65);
+      color: var(--aurora);
+      font: 700 8.5px/11px var(--font-mono);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .empty-word {
+      display: inline-block;
+      height: 0.95em;
+      border-radius: 2px;
+      background: rgba(94, 242, 214, 0.14);
+      border: 1px solid rgba(94, 242, 214, 0.30);
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .empty-word.single {
+      background: rgba(94, 242, 214, 0.09);
+      border-style: dashed;
+      border-color: rgba(94, 242, 214, 0.28);
+    }
+
+    .poem-slot.empty.riddle-active {
+      border-color: var(--gold);
+      background: rgba(34, 28, 12, 0.80);
+      box-shadow: 0 0 14px rgba(242, 194, 74, 0.42), inset 0 0 8px rgba(242, 194, 74, 0.14);
+      transform: scale(1.04);
+    }
+
+    .poem-slot.empty.riddle-active::after {
+      background: var(--gold);
+      border-color: #fff6d1;
+      color: #0b0a06;
+    }
+
+    .poem-slot.empty.riddle-active .empty-word {
+      border-color: rgba(242, 194, 74, 0.56);
+      background: rgba(242, 194, 74, 0.18);
+    }
+
+    .poem-slot.empty.hint-pulse {
+      border-color: rgba(126, 252, 226, 0.92);
+      background: rgba(20, 48, 56, 0.72);
+      box-shadow: 0 0 12px rgba(94, 242, 214, 0.28), inset 0 0 8px rgba(94, 242, 214, 0.12);
+    }
+
+    .poem-slot.empty.hint-pulse .empty-word {
+      border-color: rgba(126, 252, 226, 0.48);
+      background: rgba(126, 252, 226, 0.18);
+    }
+
+    .poem-slot.occupied {
+      color: var(--petal);
+      background: rgba(44, 27, 24, 0.88);
+      border: 1.5px solid rgba(242, 162, 114, 0.78);
+      cursor: grab;
+    }
+
+    .poem-slot.locked {
+      color: #ffde68;
+      background: rgba(34, 26, 8, 0.34);
+      border: 1.5px solid rgba(242, 194, 74, 0.28);
+      text-shadow: 0 0 12px rgba(242, 194, 74, 0.58);
+      cursor: default;
+      font-weight: 500;
+      padding: 3px 4px;
+      animation: lockPop 0.42s ease;
+    }
+
+    .poem-slot.drop-hover {
+      color: #fff6d1 !important;
+      background: rgba(22, 68, 66, 0.90) !important;
+      border: 1.5px solid var(--gold) !important;
+      box-shadow: 0 0 16px rgba(242, 194, 74, 0.48);
+      transform: scale(1.06);
+    }
+
+    .poem-slot.drop-hover .empty-word {
+      background: rgba(242, 194, 74, 0.24);
+      border-color: rgba(242, 194, 74, 0.65);
+    }
+
+    .poem-slot.selected,
+    .chunk-tile.selected {
+      color: #fffbe6 !important;
+      background: rgba(68, 48, 12, 0.92) !important;
+      border: 1.5px solid var(--gold) !important;
+      box-shadow: 0 0 16px rgba(242, 194, 74, 0.50);
+      transform: scale(1.05);
+    }
+
+    /* Interactive tap-to-reveal Italian riddle card */
+    #riddle-card {
+      position: relative;
+      width: 100%;
+      max-width: min(94vw, 560px);
+      padding: 0 14px;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      border-radius: 12px;
+      background: rgba(12, 16, 26, 0.88);
+      border: 1px solid rgba(242, 194, 74, 0);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+      pointer-events: none;
+      text-align: center;
+      flex-shrink: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.25s ease, max-height 0.28s ease, padding 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    #riddle-card.open {
+      max-height: 150px;
+      padding: 8px 34px 9px 16px;
+      opacity: 1;
+      border-color: rgba(242, 194, 74, 0.52);
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #poem-overlay.solved #riddle-card {
+      max-height: 0;
+      padding: 0 14px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #riddle-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      min-height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(242, 194, 74, 0.35);
+      background: rgba(20, 22, 32, 0.8);
+      color: var(--petal);
+      font: 600 14px/20px var(--font-mono);
+    }
+
+    #riddle-close:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    #riddle-meta {
+      font: 600 10.5px/1.2 var(--font-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    #riddle-text {
+      font: italic 400 clamp(12.5px, 3.2vw, 15px)/1.35 var(--font-display);
+      color: #fff6dc;
+    }
+
+    #word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      max-width: min(96vw, 560px);
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(6, 8, 16, 0.76);
+      border: 1px solid rgba(126, 252, 226, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: auto;
+      margin-top: auto;
+      transition: opacity 0.45s ease 0.15s, transform 0.45s ease 0.15s, max-height 0.45s ease 0.15s, padding 0.45s ease 0.15s, border-color 0.2s ease;
+    }
+
+    #word-bank.bank-drop-hover {
+      border-color: rgba(242, 194, 74, 0.78);
+      background: rgba(22, 28, 36, 0.86);
+    }
+
+    #poem-overlay.solved #word-bank {
+      opacity: 0;
+      transform: translateY(14px);
+      max-height: 0;
+      padding-block: 0;
+      overflow: hidden;
+      border-color: transparent;
+      pointer-events: none;
+    }
+
+    .chunk-tile {
+      color: #fff6dc;
+      background: rgba(12, 22, 30, 0.90);
+      border: 1.5px solid rgba(126, 252, 226, 0.58);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.36);
+      cursor: grab;
+      padding: 5px 8px;
+      min-height: 30px;
+      font-size: clamp(12px, 3.2vw, 14.5px);
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .chunk-tile:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .dragging-source {
+      opacity: 0.26 !important;
+      border-style: dashed !important;
+    }
+
+    #drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      color: #fffbe6;
+      background: rgba(46, 34, 10, 0.95);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(242, 194, 74, 0.48);
+      padding: 6px 10px;
+      transform: translate3d(-9999px, -9999px, 0) translate(-50%, -50%);
+      will-change: transform;
+    }
+
+    #drag-ghost.visible {
+      opacity: 1;
+    }
+
+    /* "Buon Natale amore" popping out from the top Bethlehem star (drawn on its own canvas) */
+    #star-banner {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 24;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    #star-banner.visible {
+      opacity: 1;
+    }
+
+    /* Floating turquoise Tinker Bell guide star */
+    #fairy-guide {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 26;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      line-height: 1;
+      color: #e6fff9;
+      text-shadow:
+        0 0 6px #7efce2,
+        0 0 14px #18d9b8,
+        0 0 26px rgba(94, 242, 214, 0.85);
+      opacity: 0;
+      transform: translate3d(-9999px, -9999px, 0) translate(-50%, -50%);
+      will-change: transform, opacity;
+      transition: opacity 0.3s ease;
+    }
+
+    #fairy-guide::before {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(196, 255, 244, 0.62) 0%,
+        rgba(94, 242, 214, 0.32) 38%,
+        rgba(24, 217, 184, 0) 74%
+      );
+      pointer-events: none;
+    }
+
+    #fairy-guide.visible {
+      opacity: 1;
+    }
+
+    #fairy-guide.visible.behind {
+      opacity: 0.62;
+    }
+
+    @keyframes lockPop {
+      0% { transform: scale(1.16); filter: brightness(1.65); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    /* Tablet & Desktop: keep all 4 poem lines strictly in single-column order */
+    @media (min-width: 780px) {
+      #poem-overlay {
+        padding: 14px 24px 72px;
+        gap: 9px;
+      }
+
+      #poem-stanzas-wrap {
+        max-width: min(94vw, 760px);
+        padding: 14px 24px;
+      }
+
+      #poem-lines {
+        gap: 9px;
+      }
+
+      .poem-line {
+        gap: 7px;
+      }
+
+      .poem-fixed,
+      .poem-slot,
+      .chunk-tile,
+      #drag-ghost {
+        font-size: 15.5px;
+      }
+
+      .poem-slot,
+      .poem-slot.empty {
+        padding: 4px 7px;
+      }
+
+      #word-bank {
+        max-width: min(88vw, 760px);
+        padding: 10px 14px;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="view" role="img" aria-label="Animated 3D ASCII Christmas tree decorated with 32 blooming lilies, gold tinsel garland, fairy lights, wrapped presents, and a 3D faceted star topper."></canvas>
+    <div id="poem-overlay" aria-live="polite">
+      <div id="poem-progress"></div>
+      <div id="poem-stanzas-wrap">
+        <div id="poem-lines" aria-label="Poesia di Natale da completare"></div>
+      </div>
+      <div id="riddle-card" role="region" aria-live="polite">
+        <button id="riddle-close" type="button" aria-label="Chiudi indovinello">×</button>
+        <div id="riddle-meta"></div>
+        <div id="riddle-text"></div>
+      </div>
+      <div id="word-bank" aria-label="Parole da trascinare"></div>
+    </div>
+    <canvas id="star-banner" width="1" height="1" role="img" aria-label="Buon Natale amore"></canvas>
+    <div id="drag-ghost" aria-hidden="true"></div>
+    <div id="fairy-guide" aria-hidden="true">✦</div>
+    <div id="riddle-panel" aria-live="polite"></div>
+    <div id="bar">
+      <div id="title-wrap">
+        <h1 id="name">Albero di Sophie</h1>
+      </div>
+      <div id="guide" aria-live="polite"><span id="guide-text">Tocca tutti e tre i tuoi fiori</span></div>
+      <div id="controls">
+        <button id="replay" type="button">Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('view');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const guideEl = document.getElementById('guide');
+      const guideTextEl = document.getElementById('guide-text');
+      const fairyGuideEl = document.getElementById('fairy-guide');
+      const riddlePanelEl = document.getElementById('riddle-panel');
+      const poemOverlayEl = document.getElementById('poem-overlay');
+      const poemProgressEl = document.getElementById('poem-progress');
+      const poemLinesEl = document.getElementById('poem-lines');
+      const riddleCardEl = document.getElementById('riddle-card');
+      const riddleMetaEl = document.getElementById('riddle-meta');
+      const riddleTextEl = document.getElementById('riddle-text');
+      const riddleCloseEl = document.getElementById('riddle-close');
+      const wordBankEl = document.getElementById('word-bank');
+      const starBannerEl = document.getElementById('star-banner');
+      const dragGhostEl = document.getElementById('drag-ghost');
+      const replayBtn = document.getElementById('replay');
+
+      /* =========================================================================
+         1. TIMELINE & SCENE CONSTANTS
+         ========================================================================= */
+      const TAU = Math.PI * 2;
+      const GROUND = -1.35;
+      const Y0 = -0.95;
+      const Y1 = 1.25;
+      const STAR_Y = Y1 + 0.14;
+
+      const T_GROW = [0.15, 3.4];
+      const T_GARLAND = [2.9, 4.9];
+      const T_LIGHTS = [4.3, 6.1];
+      const T_BUDS = [5.1, 7.5];
+      const T_BLOOM = [6.6, 11.2];
+      const T_GIFTS = [9.1, 11.3];
+      const T_STAR = 11.2;
+      const T_DISSOLVE = 24.0;
+      const T_END = 26.5;
+
+      const LILY_COUNT = 32;
+
+      /* =========================================================================
+         2. MATH, VECTOR & COLOR HELPERS
+         ========================================================================= */
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smooth = (a, b, x) => {
+        const t = clamp((x - a) / (b - a), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const ease = t => {
+        t = clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const hash = (a, b, c) => {
+        const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+      const norm = v => {
+        const l = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / l, v[1] / l, v[2] / l];
+      };
+      const cross = (a, b) => [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+      const mix3 = (a, b, t) => [
+        lerp(a[0], b[0], t),
+        lerp(a[1], b[1], t),
+        lerp(a[2], b[2], t)
+      ];
+      const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+
+      /* Color palettes */
+      const BG = hex('#05050a');
+      const BG32 = 0xff000000 | (BG[2] << 16) | (BG[1] << 8) | BG[0];
+
+      const COL_GREEN_A = hex('#1c6e32');
+      const COL_GREEN_B = hex('#46b858');
+      const COL_SNOW = hex('#eaf4ff');
+      const COL_TRUNK_A = hex('#523118');
+      const COL_TRUNK_B = hex('#8c562c');
+      const COL_GOLD = hex('#f2c24a');
+      const COL_WARM = hex('#ffd97d');
+      const COL_WHITE = hex('#fff7e0');
+      const COL_STAR_CORE = hex('#fffbe6');
+      const COL_AURORA_TURQ = hex('#18d9b8');
+      const COL_AURORA_FOAM = hex('#7efce2');
+      const COL_AURORA_VIO = hex('#7b68ee');
+      const COL_XMAS_RED = hex('#ff4f5e');
+      const COL_XMAS_GREEN = hex('#38d86b');
+      // Color palettes for each blooming lily variety
+      const LILY_PAL = {
+        red:        { throat: '#f2c24a', main: '#d8232e', tip: '#ff525c', rib: '#8e0f22', speck: '#4d0612' },
+        pink:       { throat: '#f7e7a8', main: '#d63fae', tip: '#f584d6', rib: '#8f1f7a', speck: '#58104c' },
+        cream:      { throat: '#b6c25c', main: '#d8cec0', tip: '#f2ece1', rib: '#a39482', speck: '#6e5a48' },
+        peach:      { throat: '#e8782a', main: '#f2b98a', tip: '#fae6cf', rib: '#dd8a4c', speck: '#8a3f18' },
+        yellow:     { throat: '#e7971f', main: '#e8c431', tip: '#fae36b', rib: '#b78a14', speck: '#7a4d0a' },
+        plum:       { throat: '#e0a0c0', main: '#a8367e', tip: '#cf5da6', rib: '#5f1a50', speck: '#380a2e' },
+        crimson:    { throat: '#c2442e', main: '#9e172b', tip: '#cf2b42', rib: '#5c0a18', speck: '#30040c' },
+        rust:       { throat: '#d8a24a', main: '#b86a52', tip: '#dba080', rib: '#7a3f30', speck: '#4a2018' },
+        turquoise:  { throat: '#a8f5c8', main: '#16b89a', tip: '#5ef2d6', rib: '#0b7063', speck: '#053b36' },
+        aquamarine: { throat: '#d4fcba', main: '#24c49c', tip: '#7efce2', rib: '#0e7862', speck: '#064038' }
+      };
+      for (const k in LILY_PAL) {
+        for (const c in LILY_PAL[k]) {
+          LILY_PAL[k][c] = hex(LILY_PAL[k][c]);
+        }
+      }
+
+      const TURQUOISE_PAL_NAMES = new Set(['turquoise', 'aquamarine']);
+      const FLORAL_PAL_KEYS = ['red', 'pink', 'cream', 'peach', 'yellow', 'plum', 'crimson', 'rust'];
+      // Exactly 3 greenish-turquoise/aquamarine lilies placed around the tree for the Easter egg
+      const TURQUOISE_SLOT_MAP = new Map([
+        [5, 'turquoise'],
+        [14, 'aquamarine'],
+        [23, 'turquoise']
+      ]);
+
+      /* =========================================================================
+         3. ASCII GLYPH ATLAS & GRID STATE
+         ========================================================================= */
+      const RAMP = ':;~-=+icnoruamteslvxzYLI#%@';
+      // Include lowercase b, d, g, p, comma, and tile brackets so every poem chunk renders faithfully
+      const EXTRA = '|/\\_.·+*✦✧≈,[]«»bdgpABCDEFGHJKMNOPQRSTUVWXZ\'àèéìòù';
+      const ALL = ' ' + RAMP + EXTRA;
+      const FONT_STACK = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace';
+      const SECRET_MSG = 'Buon Natale amore';
+      const T_POP_START = 1.95;
+
+      // 8 Italian blank boxes keeping anchor words visible along every ordered line
+      const POEM_BLANKS = [
+        {
+          id: 0,
+          text: 'incrocio',
+          riddle: 'Due strade si toccano per caso: è il punto esatto dove il destino fa incontrare i passi.'
+        },
+        {
+          id: 1,
+          text: 'piccolo lampo,',
+          riddle: 'Non è un tuono né una tempesta: una scintilla breve e luminosa che cambia l\'aria in un istante.'
+        },
+        {
+          id: 2,
+          text: 'ora scorre',
+          riddle: 'Come un fiume calmo dopo la piena: non è ieri, è adesso che il tempo scivola via.'
+        },
+        {
+          id: 3,
+          text: 'lieve',
+          riddle: 'È il contrario di pesante: il modo leggero in cui una piuma o un sorriso sfiora il cuore.'
+        },
+        {
+          id: 4,
+          text: 'senza bisogno',
+          riddle: 'Quando ciò che si ha basta già: liberi da ogni mancanza e da ogni necessità.'
+        },
+        {
+          id: 5,
+          text: 'grandi promesse,',
+          riddle: 'Parole solenni lanciate verso il domani, che spesso il vento porta via più dei gesti veri.'
+        },
+        {
+          id: 6,
+          text: 'viverci',
+          riddle: 'Non basta guardarsi da lontano: è scegliersi dentro la storia, respirandola insieme.'
+        },
+        {
+          id: 7,
+          text: 'giorno per giorno',
+          riddle: 'Un passo alla volta, dall\'alba alla sera, intrecciando il tempo uno spicchio dopo l\'altro.'
+        }
+      ];
+
+      // Full poem kept in its true 4 ordered poetic lines (never split across two rows)
+      const POEM_LINES = [
+        [
+          { type: 'text', text: 'per un' },
+          { type: 'blank', id: 0 },
+          { type: 'text', text: 'e un' },
+          { type: 'blank', id: 1 }
+        ],
+        [
+          { type: 'text', text: 'la vita' },
+          { type: 'blank', id: 2 },
+          { type: 'text', text: 'più' },
+          { type: 'blank', id: 3 },
+          { type: 'text', text: 'accanto,' }
+        ],
+        [
+          { type: 'blank', id: 4 },
+          { type: 'text', text: 'di' },
+          { type: 'blank', id: 5 }
+        ],
+        [
+          { type: 'text', text: 'ma solo di' },
+          { type: 'blank', id: 6 },
+          { type: 'blank', id: 7 }
+        ]
+      ];
+
+      const FULL_POEM_RIBBON =
+        'per un incrocio e un piccolo lampo, la vita ora scorre più lieve accanto, senza bisogno di grandi promesse, ma solo di viverci giorno per giorno';
+
+      const GLYPH_INDEX = {};
+      for (let i = 0; i < ALL.length; i++) {
+        GLYPH_INDEX[ALL[i]] = i;
+      }
+      const gIdx = ch => GLYPH_INDEX[ch] || 1;
+
+      let W = 0, H = 0, dpr = 1, cellW = 0, cellH = 0, cols = 0, rows = 0, N = 0;
+      let depth, who, colR, colG, colB, lum, over, secretMask, rnd, glyphs, image, pixels;
+      let scale = 1, baseScale = 1, cx = 0, cy = 0, baseCy = 0, usableH = 0, cellBump = 0;
+
+      function buildGlyphs() {
+        const g = document.createElement('canvas');
+        g.width = cellW;
+        g.height = cellH;
+        const c = g.getContext('2d', { willReadFrequently: true });
+        c.font = `600 ${Math.round(cellH * 1.06)}px ${FONT_STACK}`;
+        c.textBaseline = 'middle';
+        c.textAlign = 'center';
+        glyphs = [];
+        for (const ch of ALL) {
+          c.fillStyle = '#000';
+          c.fillRect(0, 0, cellW, cellH);
+          c.fillStyle = '#fff';
+          c.fillText(ch, cellW / 2, cellH / 2 + 0.5);
+          const d = c.getImageData(0, 0, cellW, cellH).data;
+          const m = new Uint16Array(cellW * cellH);
+          for (let i = 0; i < m.length; i++) {
+            m[i] = Math.min(256, Math.round(d[i * 4] * 1.32));
+          }
+          glyphs.push(m);
+        }
+      }
+
+      /* =========================================================================
+         4. 3D PROJECTION & Z-BUFFER SPLATTING
+         ========================================================================= */
+      const LIGHT = norm([-0.48, 0.72, 0.68]);
+      const [LX, LY, LZ] = LIGHT;
+      const CAM = 4.6;
+
+      let yaw = 0, pitch = -0.04, swayA = 0, swayB = 0;
+      let cosY = 1, sinY = 0, cosP = 1, sinP = 0;
+
+      function projectWorld(x, y, z) {
+        const lift = Math.max(0, y - GROUND);
+        const bend = lift * lift * 0.25;
+        x += swayA * bend;
+        z += swayB * bend;
+
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+
+        const f = CAM / Math.max(0.4, CAM - z2);
+        return {
+          px: cx + x1 * f * scale,
+          py: cy - y2 * f * scale,
+          z2,
+          f
+        };
+      }
+
+      function splat(x, y, z, r, g, b, s, glyph, id) {
+        const lift = Math.max(0, y - GROUND);
+        const bend = lift * lift * 0.25;
+        x += swayA * bend;
+        z += swayB * bend;
+
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+
+        const f = CAM / Math.max(0.4, CAM - z2);
+        const c = ((cx + x1 * f * scale) / cellW) | 0;
+        const w = ((cy - y2 * f * scale) / cellH) | 0;
+        if (c < 0 || c >= cols || w < 0 || w >= rows) return;
+
+        const i = w * cols + c;
+        if (z2 <= depth[i]) return;
+
+        depth[i] = z2;
+        who[i] = id;
+        colR[i] = r;
+        colG[i] = g;
+        colB[i] = b;
+        lum[i] = s;
+        over[i] = glyph;
+      }
+
+      function splatThick(x, y, z, r, g, b, s, glyph, id) {
+        splat(x, y, z, r, g, b, s, glyph, id);
+        const dx = (0.55 * cellW) / Math.max(1, scale);
+        splat(x + dx, y, z, r * 0.92, g * 0.92, b * 0.92, s * 0.9, glyph, id);
+      }
+
+      /* =========================================================================
+         5. PROCEDURAL SCENE BUILDER (TREE, LILIES, GIFTS, SNOW & SPIRAL THREAD)
+         ========================================================================= */
+      let staticPts = null;
+      let lilies = [];
+      let gifts = [];
+      let snow = [];
+      let secretHelix = [];
+      let poemRibbonHelix = [];
+      const TURQUOISE_INDICES = new Set();
+
+      function envelope(y) {
+        const u = clamp((y - Y0) / (Y1 - Y0), 0.0, 1.0);
+        return 0.94 * Math.pow(1.0 - u, 0.86);
+      }
+
+      function growTime(y) {
+        return lerp(T_GROW[0], T_GROW[1], clamp((y - GROUND) / (Y1 - GROUND), 0.0, 1.0));
+      }
+
+      function buildScene() {
+        const pos = [];
+        const nrm = [];
+        const col = [];
+        const t0 = [];
+        const base = [];
+        const phase = [];
+        const kind = [];
+
+        const pushPt = (x, y, z, nx, ny, nz, rgb, ptT0, b, ph, k) => {
+          const nn = norm([nx, ny, nz]);
+          pos.push(x, y, z);
+          nrm.push(nn[0], nn[1], nn[2]);
+          col.push(rgb[0], rgb[1], rgb[2]);
+          t0.push(ptT0);
+          base.push(b);
+          phase.push(ph);
+          kind.push(k);
+        };
+
+        /* --- A. Whorls of Drooping Pine Branches --- */
+        const tips = [];
+        const whorlCount = 22;
+        for (let i = 0; i < whorlCount; i++) {
+          const u = i / (whorlCount - 1);
+          const y = lerp(Y0 + 0.02, Y1 - 0.06, u);
+          const R = envelope(y) + 0.05;
+          const nb = Math.floor(6 + 12 * (1 - u));
+
+          for (let b = 0; b < nb; b++) {
+            const a = (TAU * (b + 0.5 * hash(i, b, 1))) / nb + i * 0.77;
+            const L = R * lerp(0.85, 1.08, hash(i, b, 2));
+            const n = Math.floor(14 + 210 * L);
+            const dx = Math.cos(a);
+            const dz = Math.sin(a);
+            const sx = -dz;
+            const sz = dx;
+            const bGrow = growTime(y);
+
+            for (let m = 0; m < n; m++) {
+              const s = Math.pow(hash(i * 31 + b, m, 3), 0.65);
+              const spread = (0.015 + 0.088 * s) * (hash(i * 17 + b, m, 4) - 0.5) * 2.2;
+              const sl = s * L;
+              const px = dx * sl + sx * spread;
+              const pz = dz * sl + sz * spread;
+              const py = y + 0.06 * sl - 0.21 * sl * sl + (hash(i * 13 + b, m, 5) - 0.5) * 0.028;
+
+              const nx = dx * 0.25 + (hash(i, m, 6) - 0.5) * 0.45;
+              const ny = 0.84 + (hash(b, m, 7) - 0.5) * 0.32;
+              const nz = dz * 0.25 + (hash(i, m, 8) - 0.5) * 0.45;
+              const isSnow = s > 0.44 && hash(i * 7 + b, m, 9) < 0.38 * s && ny > 0.65;
+              const ao = (0.34 + 0.66 * Math.pow(s, 1.25)) * lerp(0.78, 1.12, hash(i, m, 10));
+              const green = mix3(COL_GREEN_A, COL_GREEN_B, hash(b * 11 + i, m, 11));
+
+              pushPt(
+                px, py, pz,
+                nx, ny, nz,
+                isSnow ? COL_SNOW : green,
+                bGrow + 0.42 * s,
+                isSnow ? 1.05 : ao,
+                -1,
+                0
+              );
+            }
+
+            const t1 = 0.92 * L;
+            tips.push({
+              x: dx * t1,
+              y: y + 0.06 * t1 - 0.21 * t1 * t1,
+              z: dz * t1,
+              u,
+              a
+            });
+          }
+        }
+
+        /* --- B. Dark Inner Canopy Cone --- */
+        const innerCount = 3600;
+        for (let m = 0; m < innerCount; m++) {
+          const y = Y0 + (Y1 - 0.08 - Y0) * hash(m, 1, 20);
+          const phi = hash(m, 2, 21) * TAU;
+          const r = 0.58 * envelope(y);
+          pushPt(
+            Math.cos(phi) * r,
+            y,
+            Math.sin(phi) * r,
+            Math.cos(phi) * 0.9,
+            0.35,
+            Math.sin(phi) * 0.9,
+            COL_GREEN_A,
+            growTime(y),
+            0.62,
+            -1,
+            0
+          );
+        }
+
+        /* --- C. Trunk --- */
+        const trunkCount = 1100;
+        for (let m = 0; m < trunkCount; m++) {
+          const y = GROUND + hash(m, 3, 30) * (Y0 + 0.12 - GROUND);
+          const phi = hash(m, 4, 31) * TAU;
+          const bark = 0.5 + 0.5 * Math.sin(phi * 28 + y * 6);
+          pushPt(
+            Math.cos(phi) * 0.095,
+            y,
+            Math.sin(phi) * 0.095,
+            Math.cos(phi),
+            0,
+            Math.sin(phi),
+            mix3(COL_TRUNK_A, COL_TRUNK_B, bark),
+            growTime(y),
+            0.85,
+            -1,
+            1
+          );
+        }
+
+        /* --- D. Tinsel Garland --- */
+        const garSteps = 1600;
+        const turns = 3.5;
+        for (let m = 0; m < garSteps; m++) {
+          const u = m / (garSteps - 1);
+          const yg = Y0 + 0.14 + (Y1 - Y0 - 0.42) * u;
+          const ag = TAU * turns * u + 0.85;
+          const swag = -0.068 * Math.abs(Math.sin(ag * 2.5));
+          const rg = envelope(yg) + 0.065;
+          const gt0 = lerp(T_GARLAND[0], T_GARLAND[1], u);
+
+          for (let strand = 0; strand < 2; strand++) {
+            const jx = (hash(m, strand, 40) - 0.5) * 0.028;
+            const jy = (hash(m, strand, 41) - 0.5) * 0.028;
+            const jz = (hash(m, strand, 42) - 0.5) * 0.028;
+            pushPt(
+              Math.cos(ag) * rg + jx,
+              yg + swag + jy,
+              Math.sin(ag) * rg + jz,
+              Math.cos(ag),
+              0.3,
+              Math.sin(ag),
+              COL_GOLD,
+              gt0,
+              1.05,
+              hash(m, strand, 43) * TAU,
+              2
+            );
+          }
+        }
+
+        /* --- E. Fairy Lights --- */
+        const lightCount = 160;
+        for (let m = 0; m < lightCount; m++) {
+          const idx = Math.floor(hash(m, 5, 50) * tips.length);
+          const tp = tips[idx];
+          const lt0 = lerp(T_LIGHTS[0], T_LIGHTS[1], hash(m, 6, 51));
+          const cRgb = hash(m, 7, 52) < 0.78 ? COL_WARM : COL_WHITE;
+          const ph = hash(m, 8, 53) * TAU;
+          const rBulb = 0.022;
+          const offsets = [
+            [0, 0, 0],
+            [rBulb, 0, 0],
+            [-rBulb, 0, 0],
+            [0, rBulb, 0],
+            [0, -rBulb, 0],
+            [0, 0, rBulb],
+            [0, 0, -rBulb]
+          ];
+          for (const [ox, oy, oz] of offsets) {
+            pushPt(tp.x + ox, tp.y + oy, tp.z + oz, 0, 1, 0, cRgb, lt0, 1.3, ph, 3);
+          }
+        }
+
+        staticPts = {
+          count: pos.length / 3,
+          pos: new Float32Array(pos),
+          nrm: new Float32Array(nrm),
+          col: new Float32Array(col),
+          t0: new Float32Array(t0),
+          base: new Float32Array(base),
+          phase: new Float32Array(phase),
+          kind: new Uint8Array(kind)
+        };
+
+        /* --- F. 32 Blooming Lilies Replacing Traditional Ornaments --- */
+        lilies = [];
+        TURQUOISE_INDICES.clear();
+        const goldenAngle = 2.39996323;
+        for (let k = 0; k < LILY_COUNT; k++) {
+          const u = (k + 0.35 + 0.3 * hash(k, 1, 60)) / LILY_COUNT;
+          const y = Y0 + 0.09 + u * (Y1 - Y0 - 0.34);
+          const a = k * goldenAngle + (hash(k, 2, 61) - 0.5) * 0.35;
+          const rTree = envelope(y) + 0.045;
+          const C = [Math.cos(a) * rTree, y, Math.sin(a) * rTree];
+
+          const A = norm([Math.cos(a) * 0.92, 0.36, Math.sin(a) * 0.92]);
+          const E1 = norm(cross(A, [0, 1, 0]));
+          const E2 = cross(A, E1);
+
+          const palKey = TURQUOISE_SLOT_MAP.has(k)
+            ? TURQUOISE_SLOT_MAP.get(k)
+            : FLORAL_PAL_KEYS[k % FLORAL_PAL_KEYS.length];
+          const isTurquoise = TURQUOISE_PAL_NAMES.has(palKey);
+          if (isTurquoise) TURQUOISE_INDICES.add(k);
+
+          const pal = LILY_PAL[palKey];
+          const L = lerp(0.155, 0.105, u) * lerp(0.92, 1.1, hash(k, 3, 62));
+
+          const nu = 16;
+          const nv = 9;
+          const prof = new Float32Array(nu);
+          for (let i = 0; i < nu; i++) {
+            const uu = (i + 0.5) / nu;
+            prof[i] = Math.pow(Math.sin(Math.PI * Math.pow(uu, 0.78)), 0.85);
+          }
+
+          const tepals = [];
+          for (let p = 0; p < 6; p++) {
+            const inner = p % 2 === 1;
+            const phi = (p / 6) * TAU + 0.25 + k * 0.65;
+            const tex = new Float32Array(nu * nv * 3);
+            for (let i = 0; i < nu; i++) {
+              for (let j = 0; j < nv; j++) {
+                const uu = (i + 0.5) / nu;
+                const vv = ((j + 0.5) / nv) * 2 - 1;
+                const av = Math.abs(vv);
+
+                let c = mix3(pal.throat, pal.main, smooth(0.08, 0.42, uu));
+                c = mix3(c, pal.tip, smooth(0.55, 1.0, uu) * 0.85);
+                c = mix3(c, pal.tip, smooth(0.6, 1.0, av) * 0.42);
+                c = mix3(c, pal.rib, (1 - smooth(0.03, 0.18, av)) * 0.72 * (1 - smooth(0.8, 1.0, uu)));
+                if (uu > 0.14 && uu < 0.62 && av < 0.72 && hash(i, j, k * 7 + p) > 0.82) {
+                  c = mix3(c, pal.speck, 0.78);
+                }
+                const o = (i * nv + j) * 3;
+                tex[o] = c[0];
+                tex[o + 1] = c[1];
+                tex[o + 2] = c[2];
+              }
+            }
+
+            tepals.push({
+              cosP: Math.cos(phi),
+              sinP: Math.sin(phi),
+              tex,
+              L: L * 1.15 * (inner ? 0.98 : 1.03),
+              w: L * (inner ? 0.25 : 0.19),
+              bow: (hash(k, p, 63) - 0.5) * 0.25
+            });
+          }
+
+          const budT0 = lerp(T_BUDS[0], T_BUDS[1], u * 0.7 + hash(k, 4, 64) * 0.3);
+          const bloomT0 = lerp(T_BLOOM[0], T_BLOOM[1] - 1.3, u * 0.75 + hash(k, 5, 65) * 0.25);
+
+          lilies.push({
+            id: k + 1,
+            k,
+            C,
+            A,
+            E1,
+            E2,
+            L,
+            nu,
+            nv,
+            prof,
+            tepals,
+            budT0,
+            bloomT0,
+            isTurquoise,
+            rBuf: new Float32Array(nu),
+            hBuf: new Float32Array(nu),
+            thBuf: new Float32Array(nu)
+          });
+        }
+
+        /* --- G. 6 Upgraded 3D Presents (Overhanging Lids, Patterned Paper, 3D Bows) --- */
+        const giftSpecs = [
+          { a: 0.30, dist: 1.04, w: 0.31, d: 0.25, h: 0.28, rot: 0.40, body: '#d8232e', bodyHi: '#ff6b74', rib: '#f2c24a', pat: 'stripe' },
+          { a: 1.35, dist: 1.02, w: 0.27, d: 0.21, h: 0.24, rot: 0.15, body: '#e3bd2c', bodyHi: '#fff08a', rib: '#d8232e', pat: 'dots' },
+          { a: 2.45, dist: 1.08, w: 0.35, d: 0.29, h: 0.31, rot: 0.95, body: '#24a84a', bodyHi: '#6ef292', rib: '#f2c24a', pat: 'stripe' },
+          { a: 3.55, dist: 1.00, w: 0.25, d: 0.21, h: 0.22, rot: -0.30, body: '#2b6ef2', bodyHi: '#85b3ff', rib: '#f2c24a', pat: 'dots' },
+          { a: 4.55, dist: 1.04, w: 0.30, d: 0.23, h: 0.26, rot: 0.30, body: '#c8266d', bodyHi: '#ff7ab3', rib: '#fff3d1', pat: 'stripe' },
+          { a: 5.50, dist: 1.10, w: 0.24, d: 0.20, h: 0.21, rot: -0.45, body: '#e8782a', bodyHi: '#ffc28a', rib: '#24a84a', pat: 'dots' }
+        ];
+
+        gifts = giftSpecs.map((g, idx) => {
+          const bodyCol = hex(g.body);
+          const bodyHi = hex(g.bodyHi);
+          const ribCol = hex(g.rib);
+          const bodyPts = [];
+          const bowPts = [];
+          const centre = [Math.cos(g.a) * g.dist, GROUND + g.h / 2, Math.sin(g.a) * g.dist];
+          const cr = Math.cos(g.rot);
+          const sr = Math.sin(g.rot);
+
+          const toWorld = (lx, ly, lz, nx, ny, nz) => [
+            lx * cr - lz * sr,
+            ly,
+            lx * sr + lz * cr,
+            nx * cr - nz * sr,
+            ny,
+            nx * sr + nz * cr
+          ];
+
+          const lidH = Math.max(0.036, g.h * 0.17);
+          const bodyTopY = g.h / 2 - lidH;
+
+          const bodySampleCount = 540;
+          for (let m = 0; m < bodySampleCount; m++) {
+            const face = m % 4;
+            const fa = hash(idx * 19 + m, 1, 70) - 0.5;
+            const fb = hash(idx * 19 + m, 2, 71) - 0.5;
+            let lx, ly, lz, nx, ny, nz;
+
+            if (face === 0) {
+              lx = -g.w / 2; ly = lerp(-g.h / 2, bodyTopY, fb + 0.5); lz = fa * g.d; nx = -1; ny = 0; nz = 0;
+            } else if (face === 1) {
+              lx = g.w / 2; ly = lerp(-g.h / 2, bodyTopY, fb + 0.5); lz = fa * g.d; nx = 1; ny = 0; nz = 0;
+            } else if (face === 2) {
+              lx = fa * g.w; ly = lerp(-g.h / 2, bodyTopY, fb + 0.5); lz = -g.d / 2; nx = 0; ny = 0; nz = -1;
+            } else {
+              lx = fa * g.w; ly = lerp(-g.h / 2, bodyTopY, fb + 0.5); lz = g.d / 2; nx = 0; ny = 0; nz = 1;
+            }
+
+            const onX = Math.abs(lx) < 0.025;
+            const onZ = Math.abs(lz) < 0.025;
+            const isRib = (face === 0 || face === 1) ? onZ : onX;
+            const edgeCrease = Math.abs(Math.abs(lx) - g.w / 2) < 0.014 && Math.abs(Math.abs(lz) - g.d / 2) < 0.014;
+            const underLidShadow = ly > bodyTopY - 0.018;
+
+            let c = bodyCol;
+            if (!isRib) {
+              if (g.pat === 'stripe') {
+                const wave = Math.sin((lx + lz + ly * 1.4) * 44);
+                if (wave > 0.45) c = mix3(bodyCol, bodyHi, 0.58);
+              } else {
+                const gx = Math.sin(lx * 52) * Math.sin(ly * 52) * Math.sin(lz * 52);
+                if (gx > 0.35) c = mix3(bodyCol, bodyHi, 0.65);
+              }
+              if (edgeCrease) c = mix3(c, bodyHi, 0.45);
+            } else {
+              c = ribCol;
+            }
+
+            const shadeMult = underLidShadow ? 0.58 : 1.0;
+            const wPt = toWorld(lx, ly, lz, nx, ny, nz);
+            bodyPts.push({
+              lx: wPt[0], ly: wPt[1], lz: wPt[2],
+              nx: wPt[3], ny: wPt[4], nz: wPt[5],
+              col: [c[0] * shadeMult, c[1] * shadeMult, c[2] * shadeMult],
+              isRib
+            });
+          }
+
+          const lw = g.w * 1.07;
+          const ld = g.d * 1.07;
+          const lidSampleCount = 340;
+          for (let m = 0; m < lidSampleCount; m++) {
+            const face = m % 5;
+            const fa = hash(idx * 29 + m, 3, 72) - 0.5;
+            const fb = hash(idx * 29 + m, 4, 73) - 0.5;
+            let lx, ly, lz, nx, ny, nz;
+
+            if (face === 0) {
+              lx = fa * lw; ly = g.h / 2; lz = fb * ld; nx = 0; ny = 1; nz = 0;
+            } else if (face === 1) {
+              lx = -lw / 2; ly = lerp(bodyTopY, g.h / 2, fb + 0.5); lz = fa * ld; nx = -1; ny = 0; nz = 0;
+            } else if (face === 2) {
+              lx = lw / 2; ly = lerp(bodyTopY, g.h / 2, fb + 0.5); lz = fa * ld; nx = 1; ny = 0; nz = 0;
+            } else if (face === 3) {
+              lx = fa * lw; ly = lerp(bodyTopY, g.h / 2, fb + 0.5); lz = -ld / 2; nx = 0; ny = 0; nz = -1;
+            } else {
+              lx = fa * lw; ly = lerp(bodyTopY, g.h / 2, fb + 0.5); lz = ld / 2; nx = 0; ny = 0; nz = 1;
+            }
+
+            const onX = Math.abs(lx) < 0.026;
+            const onZ = Math.abs(lz) < 0.026;
+            const isRib = face === 0 ? (onX || onZ) : (face === 1 || face === 2) ? onZ : onX;
+            const c = isRib ? ribCol : mix3(bodyCol, bodyHi, face === 0 ? 0.24 : 0.14);
+
+            const wPt = toWorld(lx, ly, lz, nx, ny, nz);
+            bodyPts.push({
+              lx: wPt[0], ly: wPt[1], lz: wPt[2],
+              nx: wPt[3], ny: wPt[4], nz: wPt[5],
+              col: c,
+              isRib
+            });
+          }
+
+          const bowY0 = g.h / 2;
+          for (let b = 0; b < 4; b++) {
+            const ang = (b * Math.PI) / 2 + Math.PI / 4;
+            const ca = Math.cos(ang);
+            const sa = Math.sin(ang);
+            for (let s = 0; s <= 18; s++) {
+              const u = s / 18;
+              const loopAng = u * Math.PI;
+              const reach = Math.sin(loopAng) * 0.075;
+              const arch = Math.sin(loopAng * 1.15) * 0.052;
+              for (let wOff = -1; wOff <= 1; wOff++) {
+                const perp = wOff * 0.008;
+                const lx = ca * reach - sa * perp;
+                const lz = sa * reach + ca * perp;
+                const ly = bowY0 + arch;
+                const wPt = toWorld(lx, ly, lz, ca * 0.5, 0.85, sa * 0.5);
+                bowPts.push({
+                  lx: wPt[0], ly: wPt[1], lz: wPt[2],
+                  nx: wPt[3], ny: wPt[4], nz: wPt[5],
+                  col: mix3(ribCol, COL_WHITE, 0.16),
+                  tip: u > 0.42 && u < 0.58
+                });
+              }
+            }
+          }
+
+          for (let tSide of [-1, 1]) {
+            for (let s = 0; s <= 10; s++) {
+              const u = s / 10;
+              const lx = tSide * (0.015 + u * 0.068);
+              const lz = 0.02 + u * 0.045;
+              const ly = bowY0 + 0.012 - u * 0.010;
+              const wPt = toWorld(lx, ly, lz, 0, 1, 0.2);
+              bowPts.push({
+                lx: wPt[0], ly: wPt[1], lz: wPt[2],
+                nx: wPt[3], ny: wPt[4], nz: wPt[5],
+                col: ribCol,
+                tip: s === 10
+              });
+            }
+          }
+
+          for (let k = 0; k < 14; k++) {
+            const ka = (k / 14) * TAU;
+            const wPt = toWorld(Math.cos(ka) * 0.016, bowY0 + 0.024, Math.sin(ka) * 0.016, Math.cos(ka), 0.7, Math.sin(ka));
+            bowPts.push({
+              lx: wPt[0], ly: wPt[1], lz: wPt[2],
+              nx: wPt[3], ny: wPt[4], nz: wPt[5],
+              col: mix3(ribCol, COL_WHITE, 0.25),
+              tip: true
+            });
+          }
+
+          return {
+            id: 40 + idx,
+            centre,
+            h: g.h,
+            t0: lerp(T_GIFTS[0], T_GIFTS[1] - 0.55, idx / giftSpecs.length),
+            bodyPts,
+            bowPts
+          };
+        });
+
+        /* --- H. Background Snow / Firefly Particles --- */
+        snow = [];
+        for (let i = 0; i < 240; i++) {
+          snow.push({
+            x: (hash(i, 1, 80) - 0.5) * 4.4,
+            y: lerp(GROUND, 1.9, hash(i, 2, 81)),
+            z: (hash(i, 3, 82) - 0.5) * 4.4,
+            spd: lerp(0.16, 0.38, hash(i, 4, 83)),
+            drift: hash(i, 5, 84) * TAU,
+            big: hash(i, 6, 85) > 0.72
+          });
+        }
+
+        /* --- I. 3D Conical Spiral Thread for Hidden "Buon Natale amore" --- */
+        secretHelix = [];
+        const helixSamples = 950;
+        const helixTurns = 3.25;
+        let cumArc = 0;
+        let prevHx = 0, prevHy = 0, prevHz = 0;
+
+        for (let i = 0; i <= helixSamples; i++) {
+          const u = i / helixSamples;
+          const hy = lerp(Y0 + 0.14, Y1 - 0.16, u);
+          const ang = TAU * helixTurns * u + 0.55;
+          const rTree = envelope(hy) + 0.048;
+          const swag = -0.022 * Math.abs(Math.sin(ang * 2.0));
+          const py = hy + swag;
+          const hx = Math.cos(ang) * rTree;
+          const hz = Math.sin(ang) * rTree;
+
+          if (i > 0) {
+            cumArc += Math.hypot(hx - prevHx, py - prevHy, hz - prevHz);
+          }
+          prevHx = hx;
+          prevHy = py;
+          prevHz = hz;
+
+          const nrm = norm([Math.cos(ang), 0.28, Math.sin(ang)]);
+          secretHelix.push({
+            x: hx,
+            y: py,
+            z: hz,
+            nx: nrm[0],
+            ny: nrm[1],
+            nz: nrm[2],
+            arc: cumArc,
+            t0: growTime(hy)
+          });
+        }
+
+        /* --- J. 3D Golden Ribbon Helix (Top-to-Bottom for the Completed Poem Finale) --- */
+        poemRibbonHelix = [];
+        const ribSamples = 1200;
+        const ribTurns = 4.25;
+        let ribArc = 0;
+        let prevRx = 0, prevRy = 0, prevRz = 0;
+
+        for (let i = 0; i <= ribSamples; i++) {
+          const u = i / ribSamples;
+          const hy = lerp(Y1 - 0.14, Y0 + 0.08, u);
+          const ang = TAU * ribTurns * u + 0.35;
+          const rTree = envelope(hy) + 0.075;
+          const swag = -0.025 * Math.abs(Math.sin(ang * 2.0));
+          const py = hy + swag;
+          const hx = Math.cos(ang) * rTree;
+          const hz = Math.sin(ang) * rTree;
+
+          if (i > 0) {
+            ribArc += Math.hypot(hx - prevRx, py - prevRy, hz - prevRz);
+          }
+          prevRx = hx;
+          prevRy = py;
+          prevRz = hz;
+
+          const nrm = norm([Math.cos(ang), 0.24, Math.sin(ang)]);
+          poemRibbonHelix.push({
+            x: hx,
+            y: py,
+            z: hz,
+            nx: nrm[0],
+            ny: nrm[1],
+            nz: nrm[2],
+            arc: ribArc
+          });
+        }
+      }
+
+      /* =========================================================================
+         6. DYNAMIC 3D LILY FLOWER RENDERER
+         ========================================================================= */
+      function drawLily(m, size, bloom) {
+        if (size <= 0.01) return;
+        const { A, E1, E2, nu, nv, prof, C } = m;
+        const dim = lerp(0.75, 1.0, bloom);
+        const greenTint = (1 - bloom) * 0.32;
+        const widen = lerp(0.38, 1.0, bloom) * size;
+        const cupK = lerp(0.68, 0.18, bloom);
+
+        for (const tp of m.tepals) {
+          const L = tp.L * size * lerp(0.78, 1.0, bloom);
+          const ds = L / nu;
+          let r = 0, h = 0;
+
+          for (let i = 0; i < nu; i++) {
+            const u = (i + 0.5) / nu;
+            const closed = 0.44 - 1.02 * u;
+            const open = 0.98 + tp.bow * 0.55 + 0.65 * Math.pow(u, 1.75);
+            const th = lerp(closed, open, bloom);
+            r += Math.sin(th) * ds;
+            h += Math.cos(th) * ds;
+            m.rBuf[i] = r;
+            m.hBuf[i] = h;
+            m.thBuf[i] = th;
+          }
+
+          const Rx = tp.cosP * E1[0] + tp.sinP * E2[0];
+          const Ry = tp.cosP * E1[1] + tp.sinP * E2[1];
+          const Rz = tp.cosP * E1[2] + tp.sinP * E2[2];
+
+          const Wx = -tp.sinP * E1[0] + tp.cosP * E2[0];
+          const Wy = -tp.sinP * E1[1] + tp.cosP * E2[1];
+          const Wz = -tp.sinP * E1[2] + tp.cosP * E2[2];
+
+          const tex = tp.tex;
+          const tw = tp.w * widen;
+
+          for (let i = 0; i < nu; i++) {
+            const st = Math.sin(m.thBuf[i]);
+            const ct = Math.cos(m.thBuf[i]);
+            const wu = prof[i] * tw;
+
+            const bx = C[0] + A[0] * m.hBuf[i] + Rx * m.rBuf[i];
+            const by = C[1] + A[1] * m.hBuf[i] + Ry * m.rBuf[i];
+            const bz = C[2] + A[2] * m.hBuf[i] + Rz * m.rBuf[i];
+
+            const Nx = A[0] * st - Rx * ct;
+            const Ny = A[1] * st - Ry * ct;
+            const Nz = A[2] * st - Rz * ct;
+
+            for (let j = 0; j < nv; j++) {
+              const v = ((j + 0.5) / nv) * 2 - 1;
+              const ww = v * wu;
+              const cup = v * v * wu * cupK;
+              const groove = (1 - Math.min(1, Math.abs(v) * 6.5)) * wu * -0.1;
+
+              const px = bx + Wx * ww + Nx * (cup + groove);
+              const py = by + Wy * ww + Ny * (cup + groove);
+              const pz = bz + Wz * ww + Nz * (cup + groove);
+
+              const kSlope = -2 * v * cupK;
+              const ax = Nx + Wx * kSlope;
+              const ay = Ny + Wy * kSlope;
+              const az = Nz + Wz * kSlope;
+              const invL = 1 / (Math.hypot(ax, ay, az) || 1);
+              const dot = Math.abs(ax * LX + ay * LY + az * LZ) * invL;
+
+              const o = (i * nv + j) * 3;
+              let cr = tex[o] * dim;
+              let cg = tex[o + 1] * dim;
+              let cb = tex[o + 2] * dim;
+
+              if (greenTint > 0) {
+                cr = lerp(cr, 75, greenTint);
+                cg = lerp(cg, 145, greenTint);
+                cb = lerp(cb, 70, greenTint);
+              }
+
+              splat(px, py, pz, cr, cg, cb, 0.36 + 0.64 * dot, 0, m.id);
+            }
+          }
+        }
+
+        const stamenGrow = smooth(0.42, 0.95, bloom);
+        if (stamenGrow <= 0) return;
+
+        const L = m.L * size;
+        for (let k = 0; k < 5; k++) {
+          const pistil = k === 4;
+          const a = k * 1.57 + m.k;
+          const splay = pistil ? 0 : 0.25;
+          const length = L * (pistil ? 0.56 : 0.46) * stamenGrow;
+
+          const dx = A[0] + (Math.cos(a) * E1[0] + Math.sin(a) * E2[0]) * splay * 2;
+          const dy = A[1] + (Math.cos(a) * E1[1] + Math.sin(a) * E2[1]) * splay * 2;
+          const dz = A[2] + (Math.cos(a) * E1[2] + Math.sin(a) * E2[2]) * splay * 2;
+
+          for (let i = 1; i <= 6; i++) {
+            const u = i / 6;
+            splat(
+              C[0] + dx * length * u,
+              C[1] + dy * length * u,
+              C[2] + dz * length * u,
+              195, 215, 130, 0.78, 0, m.id
+            );
+          }
+
+          const tx = C[0] + dx * length;
+          const ty = C[1] + dy * length;
+          const tz = C[2] + dz * length;
+          const tipCol = pistil ? [235, 242, 165] : [255, 196, 64];
+          splat(tx, ty, tz, tipCol[0], tipCol[1], tipCol[2], 1.0, gIdx('*'), m.id);
+        }
+      }
+
+      /* =========================================================================
+         7. 3D FACETED BETHLEHEM STAR TOPPER
+         ========================================================================= */
+      function drawTopStar3D(t, clock, starPower, starFlash, isUnlocked) {
+        if (starPower <= 0.01) return;
+
+        const outerR = 0.165 * starPower * (1 + starFlash * 0.18);
+        const innerR = outerR * 0.42;
+        const depthZ = outerR * 0.34;
+        const spin = clock * (isUnlocked ? 0.9 : 0.42);
+        const cs = Math.cos(spin);
+        const sn = Math.sin(spin);
+
+        // Rotate a local star vertex around the vertical Y axis
+        const rotY = (x, y, z) => [x * cs + z * sn, y, -x * sn + z * cs];
+
+        // Build 10 alternating outer/inner rim vertices in the XY plane
+        const rim = [];
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * TAU;
+          const r = i % 2 === 0 ? outerR : innerR;
+          rim.push(rotY(Math.sin(ang) * r, Math.cos(ang) * r, 0));
+        }
+
+        const apexF = rotY(0, 0, depthZ);
+        const apexB = rotY(0, 0, -depthZ);
+        const steps = 6;
+
+        // Rasterize all 20 triangular facets (10 front + 10 back)
+        for (let i = 0; i < 10; i++) {
+          const p0 = rim[i];
+          const p1 = rim[(i + 1) % 10];
+          const apices = [apexF, apexB];
+
+          for (let f = 0; f < 2; f++) {
+            const ap = apices[f];
+            const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+            const vx = ap[0] - p0[0], vy = ap[1] - p0[1], vz = ap[2] - p0[2];
+            const nx = uy * vz - uz * vy;
+            const ny = uz * vx - ux * vz;
+            const nz = ux * vy - uy * vx;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            const rnx = (nx * cosY + nz * sinY) / nLen;
+            const rny = ny / nLen;
+            const rnz = (-nx * sinY + nz * cosY) / nLen;
+            const diff = Math.abs(rnx * LX + rny * LY + rnz * LZ);
+
+            for (let u = 0; u <= steps; u++) {
+              for (let v = 0; v <= steps - u; v++) {
+                const a = u / steps;
+                const b = v / steps;
+                const c = 1 - a - b;
+                const px = a * p0[0] + b * p1[0] + c * ap[0];
+                const py = STAR_Y + a * p0[1] + b * p1[1] + c * ap[1];
+                const pz = a * p0[2] + b * p1[2] + c * ap[2];
+
+                const coreMix = clamp(c * 0.65 + diff * 0.45 + starFlash * 0.6, 0, 1);
+                let col = mix3(COL_GOLD, COL_STAR_CORE, coreMix);
+                if (isUnlocked && c < 0.25) {
+                  col = mix3(col, COL_AURORA_FOAM, 0.28);
+                }
+                const lumVal = clamp(0.8 + 0.5 * diff + starFlash * 0.4, 0, 1.35);
+                const glyph = coreMix > 0.78 ? gIdx('*') : lumVal > 1.0 ? gIdx('#') : gIdx('+');
+                splat(px, py, pz, col[0], col[1], col[2], lumVal, glyph, 99);
+              }
+            }
+          }
+        }
+
+        // Radiating shimmer rays on star arrival and finale burst
+        const rayStrength = Math.max(starFlash, isUnlocked ? 0.32 + 0.14 * Math.sin(clock * 3.8) : 0.14);
+        const rayCount = 8;
+        const maxReach = outerR * (1.1 + rayStrength * 1.45);
+        for (let r = 0; r < rayCount; r++) {
+          const ra = (r / rayCount) * TAU + spin * 0.35;
+          const dx = Math.cos(ra);
+          const dy = Math.sin(ra);
+          const rSteps = 6;
+          for (let s = 1; s <= rSteps; s++) {
+            const frac = s / rSteps;
+            const dist = outerR * 0.65 + maxReach * frac;
+            const fade = (1 - frac) * rayStrength;
+            const col = mix3(COL_GOLD, COL_STAR_CORE, 1 - frac);
+            const pt = rotY(dx * dist, dy * dist, 0);
+            splat(pt[0], STAR_Y + pt[1], pt[2], col[0] * fade, col[1] * fade, col[2] * fade, fade + 0.45, gIdx(frac > 0.6 ? '·' : '✦'), 99);
+          }
+        }
+      }
+
+      /* =========================================================================
+         8. ANIMATION STATE, EASTER EGG, RIDDLES & GOLDEN RIBBON FINALE
+         ========================================================================= */
+      let time = 0.0, lastNow = 0, paused = false, reduced = false;
+      let slow = 0, seen = 0, dragYaw = 0, dragPitch = 0;
+      let openTopPx = 0, openBotPx = 0;
+      let dragging = false, px0 = 0, py0 = 0;
+      let downX = 0, downY = 0;
+      let stats = { rot: 0, blooms: 0, lights: 0, chars: 0 };
+
+      const activatedTurquoise = new Set();
+      let eggStage = 'locked'; // 'locked' | 'spiral' | 'ordering' | 'solved'
+      let stageStartTime = -99;
+      let revealMix = 0.0;
+      let auroraPulseTime = -99;
+      let auroraOriginWorld = [0, 0.08, 0.45];
+
+      // Responsive DOM blank/riddle puzzle state
+      let slotAssignments = new Array(POEM_BLANKS.length).fill(-1);
+      const lockedSlots = new Set();
+      let bankOrder = [];
+      let selectedChunkId = -1;
+      let activeRiddleSlot = -1;
+      let activeDrag = null;
+      let hoveredSlotEl = null;
+      let traceTrail = [];
+      let sparkBursts = [];
+
+      // Finale ribbon flight & popping star banner state
+      let ribbonFlights = [];
+      let starFinaleFired = false;
+
+      // Turquoise Tinker Bell guide star state
+      let fairyTargetK = -1;
+      let fairyMode = 'home'; // 'home' | 'flying' | 'orbit' | 'hidden'
+      let fairyX = -9999;
+      let fairyY = -9999;
+      let fairyStartX = 0;
+      let fairyStartY = 0;
+      let fairyFlightT0 = -99;
+      let fairyFlightDur = 1.2;
+      let fairyArcSide = 1;
+      let fairyWaitSince = -99;
+      let fairyLastDustT = -99;
+      let fairyDoneBurst = false;
+
+      /* =========================================================================
+         8b. "BUON NATALE AMORE": PUFFY 3D GLITTER LETTERS WITH A GOLD RIM
+         ========================================================================= */
+      // Letter outlines from Titan One (SIL Open Font License), 1000 units per em, y pointing down
+      const LETTER_SHAPES = {
+        B: [705, 'M343 0H124Q74 0 57 -7Q40 -14 40 -29V-672Q40 -720 329 -720Q495 -720 558 -688Q622 -655 640 -604Q650 -574 650 -534Q650 -456 624 -417Q597 -378 566 -373Q613 -363 644 -327Q675 -291 675 -205Q675 -105 614 -57Q561 -15 452 -4Q406 0 343 0ZM344 -436Q395 -436 395 -504Q395 -538 382 -554Q368 -571 351 -571H319V-436ZM319 -149H344Q395 -149 395 -217Q395 -251 382 -268Q368 -284 351 -284H319Z'],
+        u: [678, 'M236 9Q124 9 80 -49Q35 -107 35 -251V-523Q35 -543 94 -562Q153 -580 218 -580Q305 -580 305 -535V-281Q305 -205 311 -170Q317 -136 341 -136Q373 -136 373 -163V-523Q373 -544 435 -562Q497 -580 570 -580Q643 -580 643 -541V-26Q643 -12 580 -6Q517 0 456 0Q395 0 394 -16L384 -81H376Q367 -45 340 -22Q326 -10 298 0Q271 9 236 9Z'],
+        o: [685, 'M343 9Q268 9 214 -4Q160 -17 116 -50Q25 -116 25 -296Q25 -456 118 -525Q205 -589 343 -589Q402 -589 444 -584Q486 -578 530 -560Q573 -542 600 -511Q626 -480 643 -426Q660 -371 660 -296Q660 -144 574 -68Q488 9 343 9ZM365 -431Q356 -444 344 -444Q331 -444 323 -436Q315 -429 308 -392Q301 -356 301 -289Q301 -222 308 -186Q315 -150 322 -143Q330 -136 342 -136Q355 -136 362 -143Q370 -150 376 -186Q383 -222 383 -276Q383 -331 380 -360Q378 -390 374 -406Q371 -422 365 -431Z'],
+        n: [673, 'M638 -332V-24Q638 -13 581 -6Q524 0 464 0Q403 0 386 -6Q368 -11 368 -24V-342Q368 -387 364 -401Q361 -415 358 -426Q351 -445 333 -445Q305 -445 305 -418V-24Q305 -13 248 -6Q192 0 132 0Q71 0 53 -6Q35 -11 35 -24V-517Q35 -538 92 -559Q150 -580 214 -580Q278 -580 286 -543L295 -499H302Q331 -557 402 -580Q431 -589 466 -589Q567 -589 602 -528Q638 -468 638 -332Z'],
+        N: [734, 'M40 -29V-643Q40 -668 98 -689Q155 -710 228 -710Q254 -710 267 -708Q301 -703 315 -665L411 -407H415V-643Q415 -668 472 -689Q529 -710 602 -710Q665 -710 682 -686Q694 -669 694 -655V-29Q694 -16 632 -8Q571 0 498 0Q424 0 417 -19L324 -265H319V-29Q319 -16 258 -8Q196 0 135 0Q74 0 57 -7Q40 -14 40 -29Z'],
+        a: [664, 'M225 9Q134 9 82 -34Q61 -52 46 -87Q30 -122 30 -169Q30 -216 52 -251Q75 -286 107 -305Q139 -324 182 -336Q247 -353 325 -353H358Q358 -394 330 -411Q318 -418 294 -418Q269 -418 234 -405Q200 -392 177 -378Q154 -365 146 -365Q128 -365 97 -412Q66 -460 66 -499Q66 -512 103 -533Q140 -554 208 -572Q275 -589 339 -589Q403 -589 450 -578Q496 -568 526 -553Q555 -538 576 -513Q596 -488 606 -468Q617 -448 622 -416Q629 -379 629 -325V-24Q629 -13 576 -6Q522 0 470 0Q417 0 402 -3Q386 -6 383 -10Q380 -14 378 -24L370 -81H362Q337 9 225 9ZM359 -157V-274Q333 -274 317 -252Q301 -230 301 -202Q301 -136 331 -136Q344 -136 352 -142Q359 -149 359 -157Z'],
+        t: [482, 'M160 -34Q87 -83 87 -238V-394H37Q26 -394 18 -417Q10 -440 10 -480Q10 -520 22 -550Q35 -581 55 -581H87V-702Q87 -733 148 -752Q208 -771 266 -771Q357 -771 357 -726V-581H431Q457 -581 457 -506Q457 -457 446 -426Q434 -394 416 -394H357V-211Q357 -184 380 -172Q403 -161 420 -161Q438 -161 442 -144Q446 -127 446 -93Q446 -26 428 -9Q410 8 346 8Q282 8 240 0Q198 -9 160 -34Z'],
+        l: [340, 'M305 -734V-24Q305 -13 248 -6Q191 0 130 0Q70 0 52 -6Q35 -11 35 -24V-716Q35 -738 92 -759Q148 -780 213 -780Q305 -780 305 -734Z'],
+        e: [640, 'M298 -226Q298 -161 360 -161Q396 -161 454 -186Q512 -210 515 -210Q534 -210 565 -153Q596 -96 596 -69Q596 -30 516 -10Q436 10 360 10Q283 10 232 -2Q180 -14 148 -32Q115 -51 90 -78Q66 -105 54 -130Q42 -154 35 -184Q25 -228 25 -275Q25 -457 120 -526Q167 -561 225 -575Q283 -589 362 -589Q615 -589 615 -413Q615 -226 331 -226ZM296 -372V-306Q325 -306 344 -329Q362 -352 362 -385Q362 -445 331 -445Q296 -445 296 -372Z'],
+        m: [981, 'M946 -330V-24Q946 -13 890 -6Q833 0 772 0Q712 0 694 -6Q676 -11 676 -24V-301Q676 -444 647 -444Q640 -444 633 -438Q626 -432 626 -417V-24Q626 -13 570 -6Q513 0 452 0Q391 0 374 -6Q356 -11 356 -24V-301Q356 -412 342 -434Q335 -444 324 -444Q305 -444 305 -417V-24Q305 -13 248 -6Q191 0 130 0Q70 0 52 -6Q35 -11 35 -24V-517Q35 -538 92 -559Q150 -580 214 -580Q278 -580 286 -543L295 -499H302Q331 -556 398 -580Q426 -589 470 -589Q558 -589 598 -499Q611 -529 663 -559Q715 -589 778 -589Q877 -589 912 -528Q946 -466 946 -330Z'],
+        r: [586, 'M305 -316V-24Q305 -13 248 -6Q192 0 132 0Q71 0 53 -6Q35 -11 35 -24V-517Q35 -536 90 -558Q146 -580 212 -580Q277 -580 285 -544L295 -498H302Q316 -536 369 -562Q422 -589 475 -589Q528 -589 550 -572Q571 -555 571 -528Q571 -502 567 -461Q563 -420 548 -372Q532 -324 507 -324Q497 -324 444 -339Q391 -354 356 -354Q322 -354 314 -344Q305 -334 305 -316Z']
+      };
+      const LETTER_STAR = (() => {
+        // Plump five-pointed star used as an ornament on either side of the greeting
+        let d = '';
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * TAU;
+          const r = i % 2 === 0 ? 330 : 172;
+          d += `${i ? 'L' : 'M'}${(330 + Math.sin(a) * r).toFixed(0)} ${(-345 - Math.cos(a) * r).toFixed(0)}`;
+        }
+        return [660, d + 'Z'];
+      })();
+      const LETTER_PAL = {
+        red:   { lo: hex('#5a0010'), mid: hex('#d80f2a'), hi: hex('#ff5a62'), flake: hex('#ffc9c2'), side: ['#a3121f', '#6d0713', '#3a0209'] },
+        green: { lo: hex('#013a1a'), mid: hex('#0b9440'), hi: hex('#4fe07f'), flake: hex('#d6ffcf'), side: ['#0c6a30', '#04441d', '#01240e'] },
+        gold:  { lo: hex('#8a4e08'), mid: hex('#f0b32e'), hi: hex('#fff0a6'), flake: hex('#fffbe0'), side: ['#a86a12', '#6e4108', '#3a2003'] }
+      };
+      const LETTER_PAD = 0.13;      // sprite margin around each glyph, in em
+      const LETTER_RIM = 0.052;     // gold rim width, in em
+      const LETTER_DEPTH = 0.15;    // extrusion depth, in em
+      const LETTER_TRACK = 0.075;   // extra tracking so neighbouring rims never collide
+      const LETTER_ASC = 0.86;
+      const LETTER_DESC = 0.06;
+      const LETTER_LINE = 1.0;
+      const LETTER_ROWS = [['Buon Natale amore'], ['Buon Natale', 'amore'], ['Buon', 'Natale', 'amore']];
+
+      const bannerCtx = starBannerEl.getContext('2d');
+      let bannerItems = [];
+      let bannerJobs = [];
+      let bannerSprites = new Map();
+      let bannerFont = 0;
+      let bannerKey = '';
+      let bannerTop = 0;        // block top relative to the star's centre (CSS px, negative = above)
+      let bannerGlint = null;
+
+      // Squared-distance transform (Felzenszwalb): distance from each pixel to the nearest "on" pixel
+      function distanceField(on, w, h) {
+        const n = Math.max(w, h);
+        const f = new Float32Array(n), z = new Float32Array(n + 1), v = new Int32Array(n);
+        const g = new Float32Array(w * h);
+        for (let i = 0; i < g.length; i++) g[i] = on[i] ? 0 : 1e9;
+        const pass = (off, stride, len) => {
+          for (let q = 0; q < len; q++) f[q] = g[off + q * stride];
+          let k = 0;
+          v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+          for (let q = 1; q < len; q++) {
+            let s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]);
+            while (k > 0 && s <= z[k]) {
+              k--;
+              s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]);
+            }
+            k++;
+            v[k] = q; z[k] = s; z[k + 1] = 1e20;
+          }
+          k = 0;
+          for (let q = 0; q < len; q++) {
+            while (z[k + 1] < q) k++;
+            g[off + q * stride] = (q - v[k]) * (q - v[k]) + f[v[k]];
+          }
+        };
+        for (let x = 0; x < w; x++) pass(x, w, h);
+        for (let y = 0; y < h; y++) pass(y * w, 1, w);
+        for (let i = 0; i < g.length; i++) g[i] = Math.sqrt(g[i]);
+        return g;
+      }
+
+      function blurField(src, w, h, r) {
+        const tmp = new Float32Array(src.length);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let s = 0, c = 0;
+            for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) { s += src[y * w + k]; c++; }
+            tmp[y * w + x] = s / c;
+          }
+        }
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let s = 0, c = 0;
+            for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) { s += tmp[k * w + x]; c++; }
+            src[y * w + x] = s / c;
+          }
+        }
+      }
+
+      const newLayer = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      };
+
+      // Sculpt one letter: inflated enamel face + rounded gold rim, lit per pixel, plus twinkle layers
+      function bakeLetter(shape, palName, em) {
+        const pal = LETTER_PAL[palName];
+        const pad = LETTER_PAD * em;
+        const w = Math.ceil((shape[0] / 1000) * em + pad * 2);
+        const h = Math.ceil((LETTER_ASC + LETTER_DESC) * em + pad * 2);
+        const path = new Path2D(shape[1]);
+        const mask = rim => {
+          const c = newLayer(w, h).getContext('2d', { willReadFrequently: true });
+          c.translate(pad, pad + LETTER_ASC * em);
+          c.scale(em / 1000, em / 1000);
+          c.fill(path);
+          if (rim) {
+            c.lineJoin = 'round';
+            c.lineWidth = LETTER_RIM * 2000;
+            c.stroke(path);
+          }
+          return c;
+        };
+        const inner = mask(false).getImageData(0, 0, w, h).data;
+        const outerCtx = mask(true);
+        const outer = outerCtx.getImageData(0, 0, w, h).data;
+
+        const size = w * h;
+        const isIn = new Uint8Array(size), isOut = new Uint8Array(size);
+        for (let i = 0; i < size; i++) {
+          isIn[i] = inner[i * 4 + 3] > 127 ? 1 : 0;
+          isOut[i] = 1 - isIn[i];
+        }
+        const dOut = distanceField(isIn, w, h);
+        const dIn = distanceField(isOut, w, h);
+        const rimPx = LETTER_RIM * em;
+        const puff = 0.115 * em;
+        const relief = new Float32Array(size);
+        for (let i = 0; i < size; i++) {
+          if (isIn[i]) {
+            const q = 1 - Math.min(1, dIn[i] / puff);
+            relief[i] = puff * 0.78 * Math.sqrt(1 - q * q);
+          } else {
+            const q = clamp((dOut[i] / rimPx) * 2 - 1, -1, 1);
+            relief[i] = rimPx * 0.85 * Math.sqrt(1 - q * q);
+          }
+        }
+        blurField(relief, w, h, Math.max(1, Math.round(em * 0.010)));
+
+        const face = newLayer(w, h);
+        const faceCtx = face.getContext('2d');
+        const out = faceCtx.createImageData(w, h);
+        const twinkle = [0, 1, 2].map(() => faceCtx.createImageData(w, h));
+        const flakePx = Math.max(1.5, em * 0.019);
+
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const i = y * w + x;
+            const o = i * 4;
+            const alpha = outer[o + 3];
+            if (!alpha) continue;
+            const gx = (relief[i - 1] - relief[i + 1]) * 0.5;
+            const gy = (relief[i - w] - relief[i + w]) * 0.5;
+            const inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+            const nx = gx * inv, ny = gy * inv, nz = inv;
+            const diff = Math.max(0, nx * -0.42 + ny * -0.64 + nz * 0.64);
+            const half = Math.max(0, nx * -0.23 + ny * -0.36 + nz * 0.905);
+
+            // Polished gold: bands of light and shadow that follow the rim's curve
+            const tone = clamp(0.10 + diff * 0.95 + 0.13 * Math.sin(ny * 7 + nx * 4), 0, 1);
+            const spark = Math.pow(half, 26);
+            const rimR = lerp(lerp(104, 236, smooth(0.0, 0.55, tone)), 255, smooth(0.55, 1, tone));
+            const rimG = lerp(lerp(54, 164, smooth(0.0, 0.55, tone)), 236, smooth(0.55, 1, tone));
+            const rimB = lerp(lerp(4, 36, smooth(0.0, 0.55, tone)), 158, smooth(0.55, 1, tone));
+
+            // Glitter: every tilted flake catches the light a little differently
+            const fx = Math.floor((x * 0.90 + y * 0.44) / flakePx);
+            const fy = Math.floor((y * 0.90 - x * 0.44) / flakePx);
+            const h1 = hash(fx, fy, 3), h2 = hash(fx, fy, 11);
+            const lit = clamp(diff * 1.02 + (h1 - 0.5) * 0.52, 0, 1);
+            let c = lit < 0.55 ? mix3(pal.lo, pal.mid, lit / 0.55) : mix3(pal.mid, pal.hi, (lit - 0.55) / 0.45);
+            if (h2 > 0.90) c = mix3(c, pal.flake, 0.30 + 0.45 * diff);
+            const gloss = Math.pow(half, 34) * 0.55;
+
+            const m = inner[o + 3] / 255;
+            out.data[o] = lerp(rimR + 90 * spark, c[0] + 255 * gloss, m);
+            out.data[o + 1] = lerp(rimG + 90 * spark, c[1] + 255 * gloss, m);
+            out.data[o + 2] = lerp(rimB + 90 * spark, c[2] + 255 * gloss, m);
+            out.data[o + 3] = alpha;
+
+            const h3 = hash(fx, fy, 23);
+            if (m > 0.5 && h3 < 0.17) {
+              const tw = twinkle[Math.floor((h3 / 0.17) * 3)].data;
+              const gold = h1 > 0.62;
+              tw[o] = 255;
+              tw[o + 1] = gold ? 226 : 250;
+              tw[o + 2] = gold ? 120 : 236;
+              tw[o + 3] = 120 + 135 * h2;
+            }
+          }
+        }
+        faceCtx.putImageData(out, 0, 0);
+
+        const tint = colour => {
+          const c = newLayer(w, h);
+          const cc = c.getContext('2d');
+          cc.drawImage(outerCtx.canvas, 0, 0);
+          cc.globalCompositeOperation = 'source-in';
+          cc.fillStyle = colour;
+          cc.fillRect(0, 0, w, h);
+          return c;
+        };
+        const shadow = newLayer(w + Math.ceil(em * 0.6), h + Math.ceil(em * 0.6));
+        const sc = shadow.getContext('2d');
+        sc.shadowColor = 'rgba(2,2,8,0.95)';
+        sc.shadowBlur = em * 0.20;
+        sc.shadowOffsetX = 4000;
+        sc.drawImage(outerCtx.canvas, em * 0.3 - 4000, em * 0.3);
+
+        return {
+          w, h, face, shadow,
+          side: pal.side.map(tint),
+          twinkle: twinkle.map(data => {
+            const c = newLayer(w, h);
+            c.getContext('2d').putImageData(data, 0, 0);
+            return c;
+          })
+        };
+      }
+
+      // Choose one, two or three rows: whichever gives the biggest letters above the top star
+      function layoutStarBanner() {
+        if (!usableH) return;
+        const vw = W / dpr;
+        const finalScale = Math.min(baseScale, usableH * 0.285);
+        const starY = (usableH * 0.59 + finalScale * 0.08 - STAR_Y * finalScale) / dpr;
+        const starR = (0.18 * finalScale) / dpr;
+        const roomH = Math.max(44, starY - starR - 14);
+        const roomW = Math.min(vw - 20, 1180);
+        const starW = LETTER_STAR[0] / 1000;
+
+        let best = null;
+        LETTER_ROWS.forEach((rows, r) => {
+          const widths = rows.map(row => [...row].reduce(
+            (sum, ch) => sum + (ch === ' ' ? 0.30 : LETTER_SHAPES[ch][0] / 1000 + LETTER_TRACK), 0));
+          // The gold stars flank the last row
+          widths[rows.length - 1] += 2 * (starW + 0.20);
+          const font = Math.min(roomW / Math.max(...widths), roomH / (rows.length * LETTER_LINE + 0.12), 96);
+          if (!best || font > best.font * 1.08) best = { rows, r, widths, font };
+        });
+
+        const font = Math.floor(best.font);
+        const blockH = font * (best.rows.length * LETTER_LINE);
+        bannerTop = -(starR + 8 + blockH);
+        bannerItems = [];
+        best.rows.forEach((row, r) => {
+          let x = (-best.widths[r] / 2) * font;
+          const y = (r + 0.86) * LETTER_LINE * font;
+          const last = r === best.rows.length - 1;
+          const add = (shape, key, pal) => {
+            const adv = shape[0] / 1000 + LETTER_TRACK;
+            bannerItems.push({ shape, key: key + pal, pal, x: x + (adv * font) / 2, y });
+            x += adv * font;
+          };
+          if (last) { add(LETTER_STAR, '*', 'gold'); x += 0.125 * font; }
+          for (const ch of row) {
+            if (ch === ' ') { x += 0.30 * font; continue; }
+            // Red and green alternate letter by letter through the whole greeting
+            const n = bannerItems.filter(it => it.pal !== 'gold').length;
+            add(LETTER_SHAPES[ch], ch, n % 2 === 0 ? 'red' : 'green');
+          }
+          if (last) { x += 0.125 * font; add(LETTER_STAR, '*', 'gold'); }
+        });
+        // Gentle arch: the middle of each row sits a touch higher than its ends
+        const half = Math.max(...best.widths) * font * 0.5;
+        const reach = Math.max(...bannerItems.map(it => Math.abs(it.x)));
+        bannerItems.forEach((it, idx) => {
+          it.idx = idx;
+          it.off = it.x / half;
+          it.y += (it.x / reach) * (it.x / reach) * font * 0.10;
+        });
+
+        const cw = Math.round(vw * dpr);
+        const chh = Math.round(Math.min(H, (starY + 70) * dpr));
+        if (starBannerEl.width !== cw || starBannerEl.height !== chh) {
+          starBannerEl.width = cw;
+          starBannerEl.height = chh;
+          starBannerEl.style.width = `${cw / dpr}px`;
+          starBannerEl.style.height = `${chh / dpr}px`;
+        }
+
+        const key = `${font}@${dpr}`;
+        bannerFont = font;
+        if (key !== bannerKey) {
+          bannerKey = key;
+          bannerSprites = new Map();
+        }
+        const wanted = new Set();
+        bannerJobs = [];
+        for (const it of bannerItems) {
+          if (bannerSprites.has(it.key) || wanted.has(it.key)) continue;
+          wanted.add(it.key);
+          bannerJobs.push(it);
+        }
+      }
+
+      function bakeNextLetter() {
+        const job = bannerJobs.pop();
+        if (job) bannerSprites.set(job.key, bakeLetter(job.shape, job.pal, bannerFont * dpr));
+      }
+
+      function hideStarBanner() {
+        starBannerEl.classList.remove('visible');
+        bannerCtx.setTransform(1, 0, 0, 1, 0, 0);
+        bannerCtx.clearRect(0, 0, starBannerEl.width, starBannerEl.height);
+      }
+
+      function drawGlint(x, y, r, alpha) {
+        if (!bannerGlint) {
+          bannerGlint = newLayer(96, 96);
+          const g = bannerGlint.getContext('2d');
+          g.translate(48, 48);
+          const halo = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+          halo.addColorStop(0, 'rgba(255,244,196,0.85)');
+          halo.addColorStop(1, 'rgba(255,214,110,0)');
+          g.fillStyle = halo;
+          g.fillRect(-48, -48, 96, 96);
+          g.fillStyle = '#fffdf0';
+          g.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            const b = a + Math.PI / 4;
+            g.lineTo(Math.cos(a) * 46, Math.sin(a) * 46);
+            g.lineTo(Math.cos(b) * 6, Math.sin(b) * 6);
+          }
+          g.fill();
+        }
+        bannerCtx.globalAlpha = alpha;
+        bannerCtx.drawImage(bannerGlint, x - r, y - r, r * 2, r * 2);
+      }
+
+      function drawStarBanner(clock, popAge, starX, starY) {
+        const c = bannerCtx;
+        const em = bannerFont * dpr;
+        const pad = LETTER_PAD * em;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.globalAlpha = 1;
+        c.clearRect(0, 0, starBannerEl.width, starBannerEl.height);
+
+        const top = Math.max(6 * dpr, starY + bannerTop * dpr);
+        const poses = bannerItems.map(it => {
+          const u = reduced ? 1 : clamp((popAge - Math.abs(it.off) * 0.30) / 0.75, 0, 1);
+          // Elastic overshoot so every letter springs right out of the star
+          const e = u >= 1 ? 1 : 1 + 2.15 * Math.pow(u - 1, 3) + 1.15 * Math.pow(u - 1, 2);
+          const sway = reduced ? 0.22 : 0.40 * Math.sin(clock * 1.25 - it.off * 1.7);
+          const turn = sway + (1 - ease(u)) * TAU * 0.5 * (it.off < 0 ? -1 : 1);
+          const bob = reduced ? 0 : Math.sin(clock * 2.0 + it.idx * 0.42) * 0.022 * em * u;
+          return {
+            it,
+            sprite: bannerSprites.get(it.key),
+            x: lerp(starX, starX + it.x * dpr, e),
+            y: lerp(starY, top + it.y * dpr, e) + bob,
+            size: Math.max(0.04, e),
+            alpha: clamp(u * 3, 0, 1),
+            cos: Math.max(0.12, Math.abs(Math.cos(turn))),
+            sin: Math.sin(turn)
+          };
+        });
+
+        const place = (p, dx, dy) => {
+          c.setTransform(p.size * p.cos, 0, 0, p.size, p.x + dx * p.size, p.y + dy * p.size);
+          c.globalAlpha = p.alpha;
+        };
+        const left = p => -p.sprite.w / 2;
+        const up = -(pad + LETTER_ASC * em);
+
+        for (const p of poses) {
+          place(p, 0, 0.05 * em);
+          c.drawImage(p.sprite.shadow, left(p) - em * 0.3, up - em * 0.3);
+        }
+        // Solid sides: stacked slices that slide with each letter's turn, giving real depth
+        const slices = Math.max(6, Math.round((LETTER_DEPTH * em) / (1.6 * dpr)));
+        for (let s = slices; s >= 1; s--) {
+          const z = s / slices;
+          const shade = z > 0.7 ? 2 : z > 0.3 ? 1 : 0;
+          for (const p of poses) {
+            place(p, -p.sin * LETTER_DEPTH * em * z * 0.9, LETTER_DEPTH * em * z * 0.72);
+            c.drawImage(p.sprite.side[shade], left(p), up);
+          }
+        }
+        for (const p of poses) {
+          place(p, 0, 0);
+          c.drawImage(p.sprite.face, left(p), up);
+          for (let k = 0; k < 3; k++) {
+            // Flakes flash as the letter turns through the light
+            const tw = reduced ? 0.35 : Math.pow(Math.max(0, Math.sin(clock * 2.3 + p.sin * 5 + p.it.idx * 1.3 + k * 2.1)), 2);
+            if (tw < 0.03) continue;
+            c.globalAlpha = p.alpha * tw * 0.9;
+            c.drawImage(p.sprite.twinkle[k], left(p), up);
+          }
+        }
+
+        // A few big star glints wandering across the gold
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        if (popAge > 0.9) {
+          for (let g = 0; g < 6; g++) {
+            const beat = (reduced ? 0.5 : clock * 0.55) + g * 0.37;
+            const turn = Math.floor(beat);
+            const life = Math.sin((beat - turn) * Math.PI);
+            const p = poses[Math.floor(hash(turn, g, 91) * poses.length)];
+            const gx = p.x + (hash(turn, g, 92) - 0.5) * p.sprite.w * 0.62 * p.cos;
+            const gy = p.y - hash(turn, g, 93) * 0.70 * em;
+            drawGlint(gx, gy, em * 0.24 * life, life);
+          }
+        }
+        c.globalAlpha = 1;
+      }
+
+      function closeRiddleCard() {
+        if (activeRiddleSlot === -1 && !riddleCardEl.classList.contains('open')) return;
+        activeRiddleSlot = -1;
+        riddleCardEl.classList.remove('open');
+        poemOverlayEl.querySelectorAll('.poem-slot.riddle-active').forEach(el => {
+          el.classList.remove('riddle-active');
+        });
+        setTimeout(measureOpenBand, 80);
+      }
+
+      function toggleRiddleForSlot(slotIdx) {
+        if (eggStage !== 'ordering' || lockedSlots.has(slotIdx)) return;
+        if (activeRiddleSlot === slotIdx) {
+          closeRiddleCard();
+          return;
+        }
+        activeRiddleSlot = slotIdx;
+        const blank = POEM_BLANKS[slotIdx];
+        const wordCount = blank.text.split(' ').length;
+        const wordLabel = wordCount === 1 ? '1 parola' : `${wordCount} parole`;
+        riddleMetaEl.textContent = `✦ Indovinello · ${wordLabel}`;
+        riddleTextEl.textContent = `«${blank.riddle}»`;
+        riddleCardEl.classList.add('open');
+
+        poemOverlayEl.querySelectorAll('.poem-slot').forEach(el => {
+          el.classList.toggle('riddle-active', Number(el.dataset.slotIdx) === slotIdx);
+        });
+        requestAnimationFrame(measureOpenBand);
+        setTimeout(measureOpenBand, 280);
+      }
+
+      function initChunkPuzzle() {
+        slotAssignments = new Array(POEM_BLANKS.length).fill(-1);
+        lockedSlots.clear();
+        selectedChunkId = -1;
+        activeRiddleSlot = -1;
+        riddleCardEl.classList.remove('open');
+        clearActiveDrag();
+        ribbonFlights = [];
+        starFinaleFired = false;
+        hideStarBanner();
+        sparkBursts = [];
+        traceTrail = [];
+
+        // Fisher-Yates shuffle across all 8 riddle blanks
+        const ids = POEM_BLANKS.map(b => b.id);
+        for (let attempt = 0; attempt < 6; attempt++) {
+          for (let i = ids.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = ids[i];
+            ids[i] = ids[j];
+            ids[j] = tmp;
+          }
+          const matches = ids.reduce((acc, id, idx) => acc + (id === idx ? 1 : 0), 0);
+          if (matches <= 1) break;
+        }
+        bankOrder = ids;
+        renderPoemOverlay();
+      }
+
+      function triggerRiddleUnlock(clockNow) {
+        if (eggStage !== 'locked') return;
+        initChunkPuzzle();
+        poemOverlayEl.classList.remove('active', 'solved');
+        eggStage = 'spiral';
+        stageStartTime = clockNow;
+        auroraPulseTime = clockNow;
+      }
+
+      function resetEasterEgg() {
+        activatedTurquoise.clear();
+        eggStage = 'locked';
+        stageStartTime = -99;
+        revealMix = 0.0;
+        slotAssignments = new Array(POEM_BLANKS.length).fill(-1);
+        lockedSlots.clear();
+        bankOrder = [];
+        selectedChunkId = -1;
+        activeRiddleSlot = -1;
+        riddleCardEl.classList.remove('open');
+        clearActiveDrag();
+        ribbonFlights = [];
+        starFinaleFired = false;
+        hideStarBanner();
+        resetFairyGuide();
+        traceTrail = [];
+        sparkBursts = [];
+        poemOverlayEl.classList.remove('active', 'solved');
+        riddlePanelEl.classList.remove('visible');
+        guideEl.classList.remove('hidden');
+      }
+
+      // Compute the starting anchor right beside "Tocca tutti e tre i tuoi fiori"
+      function getGuideAnchor() {
+        if (!guideTextEl) return null;
+        const rect = guideTextEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        return {
+          x: Math.min(window.innerWidth - 18, rect.right + 14),
+          y: rect.top + rect.height * 0.5
+        };
+      }
+
+      function resetFairyGuide() {
+        fairyTargetK = -1;
+        fairyMode = 'home';
+        fairyX = -9999;
+        fairyY = -9999;
+        fairyStartX = 0;
+        fairyStartY = 0;
+        fairyFlightT0 = -99;
+        fairyWaitSince = -99;
+        fairyLastDustT = -99;
+        fairyDoneBurst = false;
+        fairyGuideEl.classList.remove('visible', 'behind');
+        fairyGuideEl.style.transform = 'translate3d(-9999px, -9999px, 0) translate(-50%, -50%)';
+      }
+
+      // Pick a bloomed unactivated turquoise lily (sticky while still missing to avoid jitter)
+      function pickNextMissingLily() {
+        const candidates = [];
+        for (const m of lilies) {
+          if (!m.isTurquoise || activatedTurquoise.has(m.k)) continue;
+          const bloom = ease((time - m.bloomT0) / 2.25);
+          if (bloom >= 0.35) {
+            candidates.push(m);
+          }
+        }
+        if (!candidates.length) return null;
+
+        if (fairyTargetK !== -1) {
+          const sticky = candidates.find(m => m.k === fairyTargetK);
+          if (sticky) return sticky;
+        }
+
+        // Prefer the missing flower facing closest to the viewer right now
+        let best = candidates[0];
+        let bestZ = -1e9;
+        for (const m of candidates) {
+          const z = projectWorld(m.C[0], m.C[1], m.C[2]).z2;
+          if (z > bestZ) {
+            bestZ = z;
+            best = m;
+          }
+        }
+        return best;
+      }
+
+      function startFairyFlight(clockNow, dur) {
+        if (fairyX < -1000) {
+          const home = getGuideAnchor();
+          if (home) {
+            fairyX = home.x;
+            fairyY = home.y;
+          }
+        }
+        fairyStartX = fairyX;
+        fairyStartY = fairyY;
+        fairyFlightT0 = clockNow;
+        fairyFlightDur = dur;
+        fairyArcSide = fairyStartX <= window.innerWidth * 0.5 ? -1 : 1;
+        fairyMode = 'flying';
+      }
+
+      function updateFairyGuide(clock) {
+        const cRect = canvas.getBoundingClientRect();
+
+        // Hide with a celebratory pixie-dust burst once all 3 flowers are tapped
+        if (eggStage !== 'locked') {
+          if (!fairyDoneBurst) {
+            fairyDoneBurst = true;
+            if (fairyX > -1000) {
+              const px = (fairyX - cRect.left) * dpr;
+              const py = (fairyY - cRect.top) * dpr;
+              emitSparks(px, py, 14, COL_AURORA_FOAM, clock);
+              emitSparks(px, py, 8, COL_GOLD, clock);
+            }
+          }
+          if (fairyMode !== 'hidden') {
+            fairyMode = 'hidden';
+            fairyGuideEl.classList.remove('visible', 'behind');
+          }
+          return;
+        }
+
+        const home = getGuideAnchor();
+        if (!home) return;
+
+        if (fairyX < -1000) {
+          fairyX = home.x;
+          fairyY = home.y;
+          fairyMode = 'home';
+          fairyWaitSince = clock;
+        }
+
+        const targetLily = pickNextMissingLily();
+        let goal = home;
+        let isBehind = false;
+
+        if (!targetLily) {
+          // If no missing flower has bloomed yet, wait beside the prompt text
+          if (fairyTargetK !== -1 || fairyMode === 'orbit') {
+            fairyTargetK = -1;
+            startFairyFlight(clock, 0.9);
+          }
+          fairyWaitSince = clock;
+        } else {
+          const p = projectWorld(targetLily.C[0], targetLily.C[1], targetLily.C[2]);
+          const fx = cRect.left + p.px / dpr;
+          const fy = cRect.top + p.py / dpr;
+          const sideSign = fx >= window.innerWidth * 0.5 ? 1 : -1;
+          const flutterX = reduced ? 0 : Math.cos(clock * 2.2) * 8;
+          const flutterY = reduced ? 0 : Math.sin(clock * 4.4) * 5;
+          goal = {
+            x: clamp(fx + sideSign * 24 + flutterX, 18, window.innerWidth - 18),
+            y: clamp(fy - 16 + flutterY, 18, window.innerHeight - 56)
+          };
+          isBehind = p.z2 < -0.10;
+
+          if (targetLily.k !== fairyTargetK) {
+            if (fairyMode === 'home') {
+              if (fairyWaitSince < 0) fairyWaitSince = clock;
+              const waitDur = reduced ? 0 : (activatedTurquoise.size === 0 ? 1.5 : 0.35);
+              if (clock - fairyWaitSince >= waitDur) {
+                fairyTargetK = targetLily.k;
+                startFairyFlight(clock, 1.25);
+              }
+            } else {
+              // She just tapped one flower while another is already open: arc right to the next!
+              fairyTargetK = targetLily.k;
+              startFairyFlight(clock, 0.95);
+            }
+          }
+        }
+
+        // Advance motion along a curved Bézier flight path or gentle flutter
+        if (fairyMode === 'home') {
+          const bob = reduced ? 0 : Math.sin(clock * 3.1) * 2.6;
+          fairyX = home.x;
+          fairyY = home.y + bob;
+          isBehind = false;
+        } else if (fairyMode === 'flying') {
+          if (reduced) {
+            fairyX = goal.x;
+            fairyY = goal.y;
+            fairyMode = targetLily ? 'orbit' : 'home';
+          } else {
+            const u = clamp((clock - fairyFlightT0) / fairyFlightDur, 0, 1);
+            const e = ease(u);
+            const dx = goal.x - fairyStartX;
+            const dy = goal.y - fairyStartY;
+            const dist = Math.hypot(dx, dy) || 1;
+            const arcLift = Math.min(72, dist * 0.28);
+            const nx = -dy / dist;
+            const ny = dx / dist;
+            const midX = (fairyStartX + goal.x) * 0.5 + nx * arcLift * fairyArcSide;
+            const midY = (fairyStartY + goal.y) * 0.5 + ny * arcLift * fairyArcSide - 18;
+            const inv = 1 - e;
+            fairyX = inv * inv * fairyStartX + 2 * inv * e * midX + e * e * goal.x;
+            fairyY = inv * inv * fairyStartY + 2 * inv * e * midY + e * e * goal.y;
+
+            if (clock - fairyLastDustT > 0.045) {
+              fairyLastDustT = clock;
+              traceTrail.push({
+                px: (fairyX - cRect.left) * dpr,
+                py: (fairyY - cRect.top) * dpr,
+                t: clock
+              });
+            }
+
+            if (u >= 1) {
+              fairyMode = targetLily ? 'orbit' : 'home';
+            }
+          }
+        } else if (fairyMode === 'orbit') {
+          fairyX += (goal.x - fairyX) * 0.22;
+          fairyY += (goal.y - fairyY) * 0.22;
+          if (!reduced && clock - fairyLastDustT > 0.16) {
+            fairyLastDustT = clock;
+            traceTrail.push({
+              px: (fairyX - cRect.left) * dpr,
+              py: (fairyY - cRect.top) * dpr,
+              t: clock
+            });
+          }
+        }
+
+        const twinkleScale = reduced ? 1.0 : (0.9 + 0.2 * Math.sin(clock * 6.5));
+        const spinDeg = reduced ? 0 : (fairyMode === 'flying' ? (clock * 140) % 360 : Math.sin(clock * 2.4) * 14);
+        fairyGuideEl.classList.add('visible');
+        fairyGuideEl.classList.toggle('behind', isBehind);
+        fairyGuideEl.style.transform =
+          `translate3d(${fairyX.toFixed(1)}px, ${fairyY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${twinkleScale.toFixed(3)}) rotate(${spinDeg.toFixed(1)}deg)`;
+      }
+
+      function stageName(t) {
+        if (eggStage === 'spiral') return 'Buon Natale amore';
+        if (eggStage === 'ordering') return `indovinelli (${lockedSlots.size}/${POEM_BLANKS.length})`;
+        if (eggStage === 'solved') return 'Buon Natale amore';
+        if (t < 3.4) return 'growing';
+        if (t < 5.2) return 'garland & lights';
+        if (t < 7.0) return 'budding';
+        if (t < 11.2) return 'blooming';
+        if (t < T_DISSOLVE) return 'in bloom';
+        return 'clearing';
+      }
+
+      function emitSparks(px, py, count, col, clockNow) {
+        for (let s = 0; s < count; s++) {
+          const ang = (s / count) * TAU + Math.random() * 0.45;
+          const spd = (26 + Math.random() * 72) * dpr;
+          sparkBursts.push({
+            px,
+            py,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            t0: clockNow,
+            dur: 0.65 + Math.random() * 0.45,
+            ch: s % 2 === 0 ? '✦' : '+',
+            col
+          });
+        }
+      }
+
+      function emitSparksFromElement(el, count, col, clockNow) {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const cRect = canvas.getBoundingClientRect();
+        const cxCanvas = (rect.left + rect.width * 0.5 - cRect.left) * dpr;
+        const cyCanvas = (rect.top + rect.height * 0.5 - cRect.top) * dpr;
+        emitSparks(cxCanvas, cyCanvas, count, col, clockNow);
+      }
+
+      // Snapshot every character's DOM position so the poem flies down onto the 3D golden ribbon
+      function capturePoemFlights(clockNow) {
+        ribbonFlights = [];
+        if (poemRibbonHelix.length < 2) return;
+        const cRect = canvas.getBoundingClientRect();
+        const totalArc = poemRibbonHelix[poemRibbonHelix.length - 1].arc;
+        const charSpacing = Math.max(0.021, 1.32 * (cellW / Math.max(1, scale)));
+        const lines = poemLinesEl.querySelectorAll('.poem-line');
+        let charCursor = 0;
+
+        lines.forEach((lineEl, lineIdx) => {
+          const pieces = lineEl.children;
+          for (let p = 0; p < pieces.length; p++) {
+            const el = pieces[p];
+            const txt = el.textContent || '';
+            const rect = el.getBoundingClientRect();
+            const len = Math.max(1, txt.length);
+
+            for (let k = 0; k < txt.length; k++) {
+              const ch = txt[k];
+              if (ch !== ' ') {
+                const fx = (rect.left + ((k + 0.5) / len) * rect.width - cRect.left) * dpr;
+                const fy = (rect.top + rect.height * 0.5 - cRect.top) * dpr;
+                const arcTarget = Math.min(totalArc - 0.04, 0.05 + charCursor * charSpacing);
+                ribbonFlights.push({
+                  ch,
+                  startPx: fx,
+                  startPy: fy,
+                  arcTarget,
+                  delay: 0.14 + lineIdx * 0.18 + k * 0.012 + (p * 0.04),
+                  dur: 0.72 + Math.random() * 0.28,
+                  t0: clockNow,
+                  curveSide: (lineIdx % 2 === 0 ? -1 : 1) * (40 + Math.random() * 65) * dpr
+                });
+              }
+              charCursor++;
+            }
+            // Account for the single space between pieces / lines
+            charCursor++;
+          }
+        });
+      }
+
+      // Render an empty box sized precisely to the word(s) it holds
+      function populateEmptySlot(el, chunkText) {
+        el.innerHTML = '';
+        const words = chunkText.split(' ');
+        const spaceGapCh = words.length - 1;
+        const wordChars = words.reduce((sum, w) => sum + w.length, 0);
+        const totalCh = wordChars + spaceGapCh;
+        el.style.width = `calc(${totalCh}ch + 14px)`;
+        el.setAttribute('aria-label', `Casella vuota (${words.length} ${words.length === 1 ? 'parola' : 'parole'}): tocca per l'indovinello`);
+
+        words.forEach(word => {
+          const wBox = document.createElement('span');
+          wBox.className = words.length === 1 ? 'empty-word single' : 'empty-word';
+          wBox.style.width = `${word.length}ch`;
+          el.appendChild(wBox);
+        });
+      }
+
+      function measureOpenBand() {
+        if (!usableH) return;
+        const wrapEl = document.getElementById('poem-stanzas-wrap');
+        if (!wrapEl) return;
+        let topEdge = (wrapEl.offsetTop + wrapEl.offsetHeight) * dpr;
+        if (riddleCardEl.classList.contains('open')) {
+          const rBot = (riddleCardEl.offsetTop + riddleCardEl.offsetHeight) * dpr;
+          if (rBot > topEdge) topEdge = rBot;
+        }
+        const bankHidden = eggStage === 'solved' || wordBankEl.children.length === 0;
+        const botEdge = bankHidden ? usableH : wordBankEl.offsetTop * dpr;
+        if (topEdge > 16) openTopPx = topEdge;
+        openBotPx = botEdge > openTopPx + 40 * dpr ? botEdge : usableH;
+      }
+
+      function updatePoemProgress() {
+        if (eggStage === 'solved') {
+          poemProgressEl.innerHTML = `✦ <span class="gold">Buon Natale amore</span> · poema svelato ✦`;
+        } else if (selectedChunkId >= 0) {
+          poemProgressEl.innerHTML = `Tocca una casella per <span class="gold">"${POEM_BLANKS[selectedChunkId].text}"</span>`;
+        } else {
+          poemProgressEl.innerHTML =
+            `Tocca <b>?</b> per l'indovinello · trascina (<b>${lockedSlots.size}/${POEM_BLANKS.length}</b>)`;
+        }
+      }
+
+      function clearSlotHover() {
+        if (hoveredSlotEl) {
+          hoveredSlotEl.classList.remove('drop-hover');
+          hoveredSlotEl = null;
+        }
+        wordBankEl.classList.remove('bank-drop-hover');
+      }
+
+      function clearActiveDrag() {
+        if (activeDrag && activeDrag.sourceEl) {
+          activeDrag.sourceEl.classList.remove('dragging-source');
+        }
+        activeDrag = null;
+        dragGhostEl.classList.remove('visible');
+        dragGhostEl.style.transform = 'translate3d(-9999px, -9999px, 0) translate(-50%, -50%)';
+        clearSlotHover();
+      }
+
+      function findBestDropSlotEl(clientX, clientY, ghostY) {
+        const slots = poemOverlayEl.querySelectorAll('.poem-slot:not(.locked)');
+        const padX = 16;
+        const padY = 14;
+        let bestEl = null;
+        let bestDist = Infinity;
+
+        // Test both the pointer position and the lifted ghost center for effortless mobile drops
+        const testPts = ghostY !== clientY
+          ? [[clientX, ghostY], [clientX, clientY]]
+          : [[clientX, clientY]];
+
+        for (const el of slots) {
+          const r = el.getBoundingClientRect();
+          for (const [tx, ty] of testPts) {
+            if (tx >= r.left - padX && tx <= r.right + padX &&
+                ty >= r.top - padY && ty <= r.bottom + padY) {
+              const cxR = (r.left + r.right) * 0.5;
+              const cyR = (r.top + r.bottom) * 0.5;
+              const d = Math.hypot(tx - cxR, (ty - cyR) * 1.25);
+              if (d < bestDist) {
+                bestDist = d;
+                bestEl = el;
+              }
+            }
+          }
+        }
+        return bestEl;
+      }
+
+      function isOverWordBank(clientX, clientY) {
+        const r = wordBankEl.getBoundingClientRect();
+        return clientX >= r.left - 18 && clientX <= r.right + 18 &&
+               clientY >= r.top - 18 && clientY <= r.bottom + 18;
+      }
+
+      function handleChunkPointerDown(e, chunkId, fromSlot, el) {
+        if (eggStage !== 'ordering') return;
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        clearActiveDrag();
+        activeDrag = {
+          pointerId: e.pointerId,
+          chunkId,
+          fromSlot,
+          startX: e.clientX,
+          startY: e.clientY,
+          isTouch: e.pointerType === 'touch',
+          moved: false,
+          sourceEl: el
+        };
+      }
+
+      function handleGlobalPointerMove(e) {
+        if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+        const dx = e.clientX - activeDrag.startX;
+        const dy = e.clientY - activeDrag.startY;
+        if (!activeDrag.moved && Math.hypot(dx, dy) >= 7) {
+          activeDrag.moved = true;
+          activeDrag.sourceEl.classList.add('dragging-source');
+          dragGhostEl.textContent = POEM_BLANKS[activeDrag.chunkId].text;
+          dragGhostEl.classList.add('visible');
+        }
+        if (!activeDrag.moved) return;
+
+        e.preventDefault();
+        const ghostY = activeDrag.isTouch ? e.clientY - 42 : e.clientY;
+        dragGhostEl.style.transform = `translate3d(${e.clientX}px, ${ghostY}px, 0) translate(-50%, -50%)`;
+
+        // Emit soft ASCII trail on canvas behind dragged tile
+        const cRect = canvas.getBoundingClientRect();
+        traceTrail.push({
+          px: (e.clientX - cRect.left) * dpr,
+          py: (ghostY - cRect.top) * dpr,
+          t: performance.now() / 1000
+        });
+
+        const bestEl = findBestDropSlotEl(e.clientX, e.clientY, ghostY);
+        if (bestEl !== hoveredSlotEl) {
+          clearSlotHover();
+          if (bestEl) {
+            hoveredSlotEl = bestEl;
+            bestEl.classList.add('drop-hover');
+          }
+        }
+        wordBankEl.classList.toggle('bank-drop-hover', !bestEl && activeDrag.fromSlot >= 0 && isOverWordBank(e.clientX, e.clientY));
+      }
+
+      function handleGlobalPointerUp(e) {
+        if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+        const cancelled = e.type === 'pointercancel';
+        const drag = activeDrag;
+        const ghostY = drag.isTouch ? e.clientY - 42 : e.clientY;
+        const dropSlotEl = drag.moved && !cancelled
+          ? findBestDropSlotEl(e.clientX, e.clientY, ghostY)
+          : null;
+        const droppedOnBank = drag.moved && !cancelled && drag.fromSlot >= 0 && !dropSlotEl;
+
+        clearActiveDrag();
+        if (cancelled) return;
+
+        if (drag.moved) {
+          if (dropSlotEl) {
+            const targetSlot = Number(dropSlotEl.dataset.slotIdx);
+            placeChunkInSlot(drag.chunkId, drag.fromSlot, targetSlot);
+            selectedChunkId = -1;
+          } else if (droppedOnBank) {
+            slotAssignments[drag.fromSlot] = -1;
+            selectedChunkId = -1;
+            renderPoemOverlay();
+          }
+        } else {
+          if (selectedChunkId === -1) {
+            selectedChunkId = drag.chunkId;
+          } else if (selectedChunkId === drag.chunkId) {
+            selectedChunkId = -1;
+          } else if (drag.fromSlot >= 0) {
+            const selFromSlot = slotAssignments.indexOf(selectedChunkId);
+            placeChunkInSlot(selectedChunkId, selFromSlot, drag.fromSlot);
+            selectedChunkId = -1;
+            return;
+          } else {
+            selectedChunkId = drag.chunkId;
+          }
+          renderPoemOverlay();
+        }
+      }
+
+      window.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+      window.addEventListener('pointerup', handleGlobalPointerUp);
+      window.addEventListener('pointercancel', handleGlobalPointerUp);
+
+      function renderPoemOverlay() {
+        const hasSelection = selectedChunkId >= 0;
+        poemLinesEl.innerHTML = '';
+
+        POEM_LINES.forEach(lineTokens => {
+          const lineEl = document.createElement('div');
+          lineEl.className = 'poem-line';
+
+          lineTokens.forEach(tok => {
+            if (tok.type === 'text') {
+              const fixedEl = document.createElement('span');
+              fixedEl.className = 'poem-fixed';
+              fixedEl.textContent = tok.text;
+              lineEl.appendChild(fixedEl);
+              return;
+            }
+
+            const slotIdx = tok.id;
+            const assignedId = slotAssignments[slotIdx];
+            const isLocked = lockedSlots.has(slotIdx);
+            const isOccupied = assignedId >= 0;
+            const isSelected = isOccupied && selectedChunkId === assignedId;
+
+            const slotEl = document.createElement('div');
+            slotEl.className = 'poem-slot';
+            slotEl.dataset.slotIdx = String(slotIdx);
+            slotEl.addEventListener('contextmenu', ev => ev.preventDefault());
+
+            if (isLocked) {
+              slotEl.classList.add('locked');
+              slotEl.textContent = POEM_BLANKS[slotIdx].text;
+            } else if (isOccupied) {
+              slotEl.classList.add('occupied');
+              if (isSelected) slotEl.classList.add('selected');
+              slotEl.textContent = POEM_BLANKS[assignedId].text;
+              slotEl.addEventListener('pointerdown', ev => handleChunkPointerDown(ev, assignedId, slotIdx, slotEl));
+            } else {
+              slotEl.classList.add('empty');
+              if (hasSelection) slotEl.classList.add('hint-pulse');
+              if (activeRiddleSlot === slotIdx) slotEl.classList.add('riddle-active');
+              populateEmptySlot(slotEl, POEM_BLANKS[slotIdx].text);
+              slotEl.addEventListener('click', () => {
+                if (eggStage !== 'ordering') return;
+                if (selectedChunkId >= 0) {
+                  const selFromSlot = slotAssignments.indexOf(selectedChunkId);
+                  placeChunkInSlot(selectedChunkId, selFromSlot, slotIdx);
+                  selectedChunkId = -1;
+                } else {
+                  toggleRiddleForSlot(slotIdx);
+                }
+              });
+            }
+
+            lineEl.appendChild(slotEl);
+          });
+
+          poemLinesEl.appendChild(lineEl);
+        });
+
+        // Rebuild word bank with unplaced shuffled blanks
+        wordBankEl.innerHTML = '';
+        const placedSet = new Set(slotAssignments.filter(id => id >= 0));
+        bankOrder.forEach(chunkId => {
+          if (placedSet.has(chunkId)) return;
+          const tileEl = document.createElement('div');
+          tileEl.className = 'chunk-tile';
+          if (selectedChunkId === chunkId) tileEl.classList.add('selected');
+          tileEl.textContent = POEM_BLANKS[chunkId].text;
+          tileEl.addEventListener('contextmenu', ev => ev.preventDefault());
+          tileEl.addEventListener('pointerdown', ev => handleChunkPointerDown(ev, chunkId, -1, tileEl));
+          wordBankEl.appendChild(tileEl);
+        });
+
+        updatePoemProgress();
+        measureOpenBand();
+      }
+
+      function sampleHelixAtArc(helix, sTarget) {
+        let lo = 0;
+        let hi = helix.length - 2;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (helix[mid + 1].arc < sTarget) lo = mid + 1;
+          else hi = mid;
+        }
+        const p0 = helix[lo];
+        const p1 = helix[lo + 1];
+        const span = Math.max(1e-6, p1.arc - p0.arc);
+        const a = clamp((sTarget - p0.arc) / span, 0, 1);
+        return {
+          x: lerp(p0.x, p1.x, a),
+          y: lerp(p0.y, p1.y, a),
+          z: lerp(p0.z, p1.z, a),
+          nx: lerp(p0.nx, p1.nx, a),
+          ny: lerp(p0.ny, p1.ny, a),
+          nz: lerp(p0.nz, p1.nz, a)
+        };
+      }
+
+      function render(t) {
+        if (!N || !staticPts) return;
+        depth.fill(-1e9);
+        over.fill(0);
+        secretMask.fill(0);
+
+        const clock = performance.now() / 1000;
+        const motion = reduced ? 0 : 1;
+
+        if (eggStage === 'spiral' && clock - stageStartTime > 1.15) {
+          eggStage = 'ordering';
+          stageStartTime = clock;
+          poemOverlayEl.classList.add('active');
+          renderPoemOverlay();
+        }
+
+        const isUnlocked = eggStage !== 'locked';
+        const isSolved = eggStage === 'solved';
+        const solvedAge = isSolved ? Math.max(0, clock - stageStartTime) : -1;
+        const ribbonStretch = isSolved ? (reduced ? 1.0 : ease(clamp(solvedAge / 2.05, 0, 1))) : 0;
+        const popAge = isSolved ? solvedAge - T_POP_START : -1;
+
+        const targetReveal = isUnlocked ? 1.0 : 0.0;
+        revealMix += (targetReveal - revealMix) * 0.085;
+        if (Math.abs(targetReveal - revealMix) < 0.001) revealMix = targetReveal;
+
+        // Smoothly frame the tree between the poem card & word bank while solving,
+        // then open wide with headroom above the top star for "Buon Natale amore" when solved
+        if (isSolved) {
+          const targetScale = Math.min(baseScale, usableH * 0.285);
+          const targetCy = usableH * 0.59 + targetScale * 0.08;
+          scale += (targetScale - scale) * 0.08;
+          cy += (targetCy - cy) * 0.08;
+        } else if (revealMix > 0.001 && openTopPx > 0) {
+          const bandTop = openTopPx + 6 * dpr;
+          const bandBot = (openBotPx > bandTop + 60 * dpr ? openBotPx : usableH) - 6 * dpr;
+          const bandH = Math.max(100 * dpr, bandBot - bandTop);
+          const fitScale = (bandH * 0.94) / 2.95;
+          const targetScale = clamp(Math.min(baseScale, fitScale), baseScale * 0.48, baseScale);
+          const targetCy = (bandTop + bandBot) * 0.5 + targetScale * 0.09;
+          scale = lerp(baseScale, targetScale, revealMix);
+          cy = lerp(baseCy, targetCy, revealMix);
+        } else {
+          scale = baseScale;
+          cy = baseCy;
+        }
+
+        if (eggStage === 'locked') {
+          yaw = t * 0.34 + dragYaw;
+        } else if (isSolved) {
+          yaw += (reduced ? 0 : 0.22 * (1 / 60)) + dragYaw * 0.05;
+          dragYaw *= 0.92;
+        } else {
+          yaw += dragYaw * 0.04;
+          dragYaw *= 0.90;
+        }
+
+        pitch = -0.04 + motion * Math.sin(clock * 0.25) * 0.025 + dragPitch;
+        const holdStill = eggStage === 'ordering' || Boolean(activeDrag);
+        swayA = motion * Math.sin(clock * 0.85) * (holdStill ? 0.004 : 0.015);
+        swayB = motion * Math.cos(clock * 0.65) * (holdStill ? 0.004 : 0.012);
+
+        cosY = Math.cos(yaw);
+        sinY = Math.sin(yaw);
+        cosP = Math.cos(pitch);
+        sinP = Math.sin(pitch);
+
+        const pulseAge = clock - auroraPulseTime;
+        const pulseActive = pulseAge >= 0 && pulseAge < 1.85;
+        const pulseRadius = pulseAge * 1.65;
+        const pulseFade = pulseActive ? Math.pow(1 - pulseAge / 1.85, 1.5) : 0;
+
+        /* --- 1. Splat Static Tree Elements --- */
+        const { count, pos, nrm, col, t0, base, phase, kind } = staticPts;
+        let activeLights = 0;
+
+        for (let i = 0; i < count; i++) {
+          const ptT0 = t0[i];
+          if (t < ptT0) continue;
+
+          const k = kind[i];
+          if (k === 3 && i % 7 === 0) activeLights++;
+
+          const o = i * 3;
+          const px = pos[o];
+          const py = pos[o + 1];
+          const pz = pos[o + 2];
+
+          const nx = nrm[o];
+          const ny = nrm[o + 1];
+          const nz = nrm[o + 2];
+
+          const rnx = nx * cosY + nz * sinY;
+          const rnz = -nx * sinY + nz * cosY;
+          const diff = Math.max(0.0, rnx * LX + ny * LY + rnz * LZ);
+
+          let shade = base[i] * (0.36 + 0.76 * diff);
+          const ph = phase[i];
+          if (ph >= 0) {
+            const freq = k === 3 ? 5.2 : 3.6;
+            shade *= 0.72 + 0.45 * Math.sin(clock * freq + ph);
+          }
+
+          let cr = col[o] * shade;
+          let cg = col[o + 1] * shade;
+          let cb = col[o + 2] * shade;
+
+          if (pulseActive) {
+            const distToOrigin = Math.hypot(
+              px - auroraOriginWorld[0],
+              py - auroraOriginWorld[1],
+              pz - auroraOriginWorld[2]
+            );
+            const ringBand = Math.exp(-Math.pow((distToOrigin - pulseRadius) / 0.14, 2));
+            if (ringBand > 0.04) {
+              const boost = ringBand * pulseFade * 0.92;
+              cr = lerp(cr, COL_AURORA_FOAM[0], boost);
+              cg = lerp(cg, COL_AURORA_FOAM[1], boost);
+              cb = lerp(cb, COL_AURORA_FOAM[2], boost);
+              shade += boost * 0.65;
+            }
+          }
+
+          const gOverride = k === 3 ? gIdx('*') : k === 2 ? gIdx('~') : 0;
+          splat(px, py, pz, cr, cg, cb, clamp(shade, 0, 1.3), gOverride, 0);
+        }
+
+        /* --- 2. Splat 32 Dynamic Blooming Lilies & Aquamarine Halos --- */
+        let openBlooms = 0;
+        for (const m of lilies) {
+          if (t < m.budT0) continue;
+
+          const budSize = ease((t - m.budT0) / 1.15);
+          const bloom = ease((t - m.bloomT0) / 2.25);
+          if (bloom > 0.65) openBlooms++;
+
+          drawLily(m, budSize, bloom);
+
+          if (m.isTurquoise && bloom > 0.45) {
+            const isActivated = activatedTurquoise.has(m.k);
+            const haloPower = isActivated ? 1.0 : (0.55 + 0.45 * Math.sin(clock * 3.8 + m.k));
+            const moteCount = isActivated ? 10 : 6;
+            const ringRad = m.L * (isActivated ? 0.65 : 0.42);
+            for (let s = 0; s < moteCount; s++) {
+              const ma = (s / moteCount) * TAU + clock * (isActivated ? 1.8 : 1.0);
+              const mx = m.C[0] + (Math.cos(ma) * m.E1[0] + Math.sin(ma) * m.E2[0]) * ringRad + m.A[0] * 0.04;
+              const my = m.C[1] + (Math.cos(ma) * m.E1[1] + Math.sin(ma) * m.E2[1]) * ringRad + m.A[1] * 0.04;
+              const mz = m.C[2] + (Math.cos(ma) * m.E1[2] + Math.sin(ma) * m.E2[2]) * ringRad + m.A[2] * 0.04;
+              splat(
+                mx, my, mz,
+                COL_AURORA_FOAM[0], COL_AURORA_FOAM[1], COL_AURORA_FOAM[2],
+                haloPower * (isActivated ? 1.25 : 0.9),
+                gIdx(isActivated ? '✦' : '·'),
+                m.id
+              );
+            }
+          }
+        }
+
+        /* --- 3. Splat 6 Upgraded 3D Presents (Bounce Drop + Spring Bow + Ribbon Glints) --- */
+        for (let gIdxNum = 0; gIdxNum < gifts.length; gIdxNum++) {
+          const g = gifts[gIdxNum];
+          if (t < g.t0) continue;
+
+          const uBox = clamp((t - g.t0) / 0.55, 0, 1);
+          const bounceEnv = uBox < 1
+            ? Math.abs(Math.cos(uBox * Math.PI * 2.5)) * Math.pow(1 - uBox, 1.8)
+            : 0;
+          const dropY = bounceEnv * 0.24;
+          const squash = uBox < 1 ? 1 - 0.16 * Math.sin(uBox * Math.PI * 3) * (1 - uBox) : 1;
+          const stretchXZ = 1 / Math.sqrt(Math.max(0.7, squash));
+
+          const groundBaseY = g.centre[1] - g.h / 2;
+          const cyBox = groundBaseY + (g.h / 2) * squash + dropY;
+
+          for (const pt of g.bodyPts) {
+            const px = g.centre[0] + pt.lx * stretchXZ;
+            const py = cyBox + pt.ly * squash;
+            const pz = g.centre[2] + pt.lz * stretchXZ;
+
+            const rnx = pt.nx * cosY + pt.nz * sinY;
+            const rnz = -pt.nx * sinY + pt.nz * cosY;
+            const diff = Math.max(0.12, rnx * LX + pt.ny * LY + rnz * LZ);
+            let shade = 0.42 + 0.72 * diff;
+
+            let cr = pt.col[0];
+            let cg = pt.col[1];
+            let cb = pt.col[2];
+            let glyph = 0;
+
+            if (pt.isRib) {
+              const glintWave = Math.sin((pt.lx + pt.ly * 1.6 + pt.lz) * 28 - clock * 4.2 + gIdxNum);
+              if (glintWave > 0.82) {
+                cr = lerp(cr, 255, 0.72);
+                cg = lerp(cg, 255, 0.72);
+                cb = lerp(cb, 255, 0.72);
+                shade = 1.25;
+                glyph = gIdx('+');
+              } else {
+                glyph = gIdx('=');
+              }
+            }
+
+            splatThick(px, py, pz, cr * shade, cg * shade, cb * shade, clamp(shade, 0, 1.3), glyph, g.id);
+          }
+
+          const uBow = clamp((t - (g.t0 + 0.25)) / 0.5, 0, 1);
+          if (uBow > 0) {
+            const bowSpring = 1 - Math.cos(uBow * Math.PI * 2.5) * Math.exp(-uBow * 4.5);
+            const bowScale = clamp(bowSpring, 0, 1.35);
+            const lidTopY = cyBox + (g.h / 2) * squash;
+
+            for (const bp of g.bowPts) {
+              const relY = bp.ly - g.h / 2;
+              const px = g.centre[0] + bp.lx * stretchXZ * bowScale;
+              const py = lidTopY + relY * bowScale;
+              const pz = g.centre[2] + bp.lz * stretchXZ * bowScale;
+
+              const rnx = bp.nx * cosY + bp.nz * sinY;
+              const rnz = -bp.nx * sinY + bp.nz * cosY;
+              const diff = Math.max(0.2, rnx * LX + bp.ny * LY + rnz * LZ);
+              const shade = 0.5 + 0.75 * diff;
+
+              const sparkle = bp.tip && Math.sin(clock * 5.0 + gIdxNum * 2.1 + bp.lx * 40) > 0.85;
+              const glyph = sparkle ? gIdx('✦') : gIdx('@');
+              const cr = sparkle ? 255 : bp.col[0] * shade;
+              const cg = sparkle ? 250 : bp.col[1] * shade;
+              const cb = sparkle ? 225 : bp.col[2] * shade;
+
+              splatThick(px, py, pz, cr, cg, cb, sparkle ? 1.3 : clamp(shade, 0, 1.25), glyph, g.id);
+            }
+          }
+        }
+
+        /* --- 4. Splat Snow (or Rising Aquamarine/Gold Fireflies when Unlocked) --- */
+        for (let idx = 0; idx < snow.length; idx++) {
+          const fl = snow[idx];
+          const spanY = 1.9 - GROUND;
+          const sy = isUnlocked
+            ? GROUND + (((fl.y - GROUND) + clock * fl.spd * 0.85) % spanY)
+            : GROUND + (((fl.y - GROUND - t * fl.spd) % spanY + spanY) % spanY);
+          const sx = fl.x + Math.sin(clock * (isUnlocked ? 1.4 : 0.9) + fl.drift) * (isUnlocked ? 0.14 : 0.08);
+          const sz = fl.z + Math.cos(clock * (isUnlocked ? 1.1 : 0.7) + fl.drift) * (isUnlocked ? 0.14 : 0.08);
+
+          if (isUnlocked) {
+            const isTurqFirefly = idx % 3 !== 0;
+            const ffCol = isTurqFirefly ? COL_AURORA_FOAM : COL_GOLD;
+            const twinkle = 0.55 + 0.45 * Math.sin(clock * 4.2 + fl.drift * 2.0);
+            splat(
+              sx, sy, sz,
+              ffCol[0] * twinkle, ffCol[1] * twinkle, ffCol[2] * twinkle,
+              0.7 * twinkle,
+              gIdx(fl.big ? '✦' : '·'),
+              0
+            );
+          } else {
+            splat(sx, sy, sz, 150, 175, 215, 0.35, gIdx(fl.big ? '+' : '.'), 0);
+          }
+        }
+
+        /* --- 5. 3D 20-Faceted Bethlehem Top Star (+ Finale Burst Flash) --- */
+        const starPower = smooth(T_STAR - 0.35, T_STAR + 0.45, t);
+        const introFlash = t >= T_STAR
+          ? Math.pow(clamp(1 - (t - T_STAR) / 1.1, 0, 1), 2)
+          : 0;
+        const finaleFlash = (popAge >= 0 && popAge < 1.35)
+          ? Math.pow(clamp(1 - popAge / 1.35, 0, 1), 2)
+          : 0;
+        const starFlash = Math.max(introFlash, finaleFlash);
+        drawTopStar3D(t, clock, starPower, starFlash, isUnlocked);
+
+        /* --- 5b. 3D "Buon Natale amore" Spiral Thread (Locked & Spiral Intro) --- */
+        const spiralVisibility = eggStage === 'locked'
+          ? 1.0
+          : eggStage === 'spiral'
+            ? 1.0
+            : eggStage === 'ordering'
+              ? Math.max(0, 1.0 - (clock - stageStartTime) / 0.65)
+              : 0.0;
+
+        if (secretHelix.length > 1 && spiralVisibility > 0.01) {
+          const totalArc = secretHelix[secretHelix.length - 1].arc;
+          const charSpacing = Math.max(0.019, 1.48 * (cellW / Math.max(1, scale)));
+          const phraseUnit = SECRET_MSG + '   ·   ';
+          const unitLen = phraseUnit.length;
+          let sampleIdx = 0;
+          let stepCount = 0;
+
+          for (let s = 0.04; s < totalArc - 0.04; s += charSpacing, stepCount++) {
+            while (sampleIdx < secretHelix.length - 2 && secretHelix[sampleIdx + 1].arc < s) {
+              sampleIdx++;
+            }
+            const p0 = secretHelix[sampleIdx];
+            const p1 = secretHelix[sampleIdx + 1];
+            const segSpan = Math.max(1e-6, p1.arc - p0.arc);
+            const alphaSeg = clamp((s - p0.arc) / segSpan, 0, 1);
+
+            const hx = lerp(p0.x, p1.x, alphaSeg);
+            const hy = lerp(p0.y, p1.y, alphaSeg);
+            const hz = lerp(p0.z, p1.z, alphaSeg);
+            const ht0 = lerp(p0.t0, p1.t0, alphaSeg);
+            if (t < ht0) continue;
+
+            const ch = phraseUnit[stepCount % unitLen];
+            if (ch === ' ') continue;
+            const isThreadDot = ch === '·';
+
+            const nx = lerp(p0.nx, p1.nx, alphaSeg);
+            const ny = lerp(p0.ny, p1.ny, alphaSeg);
+            const nz = lerp(p0.nz, p1.nz, alphaSeg);
+            const rnx = nx * cosY + nz * sinY;
+            const rnz = -nx * sinY + nz * cosY;
+            const viewNz = -ny * sinP + rnz * cosP;
+            const isFront = viewNz > 0.04;
+
+            const proj = projectWorld(hx, hy, hz);
+            const colIdx = (proj.px / cellW) | 0;
+            const rowIdx = (proj.py / cellH) | 0;
+            if (colIdx < 0 || colIdx >= cols || rowIdx < 0 || rowIdx >= rows) continue;
+
+            const cellIdx = rowIdx * cols + colIdx;
+            if (depth[cellIdx] <= -1e8) continue;
+
+            if (isFront) {
+              if (proj.z2 >= depth[cellIdx] - 0.16) {
+                if (!isThreadDot) {
+                  over[cellIdx] = gIdx(ch);
+                  secretMask[cellIdx] = 1;
+                } else if (revealMix * spiralVisibility > 0.05 && secretMask[cellIdx] === 0) {
+                  over[cellIdx] = gIdx('·');
+                  secretMask[cellIdx] = 3;
+                }
+              }
+            } else if (revealMix * spiralVisibility > 0.03 && secretMask[cellIdx] === 0) {
+              over[cellIdx] = gIdx(ch);
+              secretMask[cellIdx] = isThreadDot ? 3 : 2;
+            }
+          }
+        }
+
+        /* --- 5c. Golden Poem Ribbon Stretching Around the Tree (Solved Finale) --- */
+        if (isSolved && poemRibbonHelix.length > 1 && ribbonStretch > 0.01) {
+          const totalArc = poemRibbonHelix[poemRibbonHelix.length - 1].arc;
+          const charSpacing = Math.max(0.021, 1.32 * (cellW / Math.max(1, scale)));
+          const maxArc = totalArc * ribbonStretch;
+          const phraseUnit = FULL_POEM_RIBBON + '   ✦   ';
+          const unitLen = phraseUnit.length;
+          let stepCount = 0;
+
+          for (let s = 0.02; s <= maxArc; s += charSpacing, stepCount++) {
+            const pt = sampleHelixAtArc(poemRibbonHelix, s);
+            const rnx = pt.nx * cosY + pt.nz * sinY;
+            const rnz = -pt.nx * sinY + pt.nz * cosY;
+            const viewNz = -pt.ny * sinP + rnz * cosP;
+            const isFront = viewNz > 0.02;
+
+            const proj = projectWorld(pt.x, pt.y, pt.z);
+            const colIdx = (proj.px / cellW) | 0;
+            const rowIdx = (proj.py / cellH) | 0;
+            if (colIdx < 0 || colIdx >= cols || rowIdx < 0 || rowIdx >= rows) continue;
+
+            const isLeadTip = ribbonStretch < 0.992 && s > maxArc - charSpacing * 2.2;
+            const ch = isLeadTip ? '✦' : phraseUnit[stepCount % unitLen];
+            const cellIdx = rowIdx * cols + colIdx;
+
+            if (isFront) {
+              if (ch !== ' ') {
+                over[cellIdx] = gIdx(ch);
+                secretMask[cellIdx] = 4;
+                if (depth[cellIdx] < proj.z2) depth[cellIdx] = proj.z2;
+                who[cellIdx] = 98;
+              } else if (secretMask[cellIdx] !== 4) {
+                over[cellIdx] = gIdx('=');
+                secretMask[cellIdx] = 5;
+                if (depth[cellIdx] < proj.z2 - 0.04) depth[cellIdx] = proj.z2 - 0.04;
+                who[cellIdx] = 98;
+              }
+              // Satin gold border stitches right above & below the ribbon text
+              for (const dr of [-1, 1]) {
+                const rr = rowIdx + dr;
+                if (rr < 0 || rr >= rows) continue;
+                const adj = rr * cols + colIdx;
+                if (secretMask[adj] !== 4) {
+                  over[adj] = gIdx((stepCount + dr) % 2 === 0 ? '~' : '-');
+                  secretMask[adj] = 5;
+                  if (depth[adj] < proj.z2 - 0.05) depth[adj] = proj.z2 - 0.05;
+                  who[adj] = 98;
+                }
+              }
+            } else {
+              // Back-facing wrap shines warmly behind the pine branches
+              if (ch !== ' ' && (secretMask[cellIdx] === 0 || secretMask[cellIdx] === 7)) {
+                over[cellIdx] = gIdx(ch);
+                secretMask[cellIdx] = 6;
+                if (depth[cellIdx] <= -1e8) {
+                  depth[cellIdx] = proj.z2;
+                  who[cellIdx] = 98;
+                }
+              } else if (secretMask[cellIdx] === 0) {
+                over[cellIdx] = gIdx('-');
+                secretMask[cellIdx] = 7;
+                if (depth[cellIdx] <= -1e8) {
+                  depth[cellIdx] = proj.z2;
+                  who[cellIdx] = 98;
+                }
+              }
+            }
+          }
+        }
+
+        /* --- 6. Composite Grid & Aurora Borealis Curtains into Pixel Buffer --- */
+        pixels.fill(BG32);
+        const effectiveT = isUnlocked ? Math.min(t, T_DISSOLVE - 0.1) : t;
+        const dissolve = effectiveT > T_DISSOLVE ? smooth(T_DISSOLVE, T_END, effectiveT) * 256 : -1;
+        const tick = reduced ? 0 : Math.floor(clock * 7);
+        const rampTop = RAMP.length - 1;
+        let filled = 0;
+
+        for (let y = 0, i = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++, i++) {
+            const d = depth[i];
+
+            if (d < -1e8 || rnd[i] < dissolve) {
+              if (revealMix > 0.02 && y < rows * 0.68) {
+                const nx = x / cols;
+                const ny = y / (rows * 0.68);
+                const wave1 = Math.sin(nx * 7.5 + clock * 1.15 + Math.sin(ny * 4.2 - clock * 0.7) * 1.4);
+                const wave2 = Math.cos(nx * 12.0 - clock * 0.85 + ny * 3.0);
+                const curtain = Math.max(0, wave1 * 0.65 + wave2 * 0.35);
+                const envY = Math.sin(ny * Math.PI);
+                const intensity = Math.pow(curtain, 2.2) * envY;
+
+                if (intensity > 0.16) {
+                  const blend = 0.5 + 0.5 * Math.sin(nx * 5.0 - clock * 0.6 + ny * 2.5);
+                  const baseA = blend < 0.72
+                    ? mix3(COL_AURORA_TURQ, COL_AURORA_FOAM, blend / 0.72)
+                    : mix3(COL_AURORA_FOAM, COL_AURORA_VIO, (blend - 0.72) / 0.28);
+                  const glow = clamp(intensity * 0.85 * revealMix, 0, 1);
+                  const aGlyph = intensity > 0.55 ? gIdx('≈') : intensity > 0.34 ? gIdx('~') : gIdx(':');
+                  blit(
+                    x, y, aGlyph,
+                    (baseA[0] * glow) | 0,
+                    (baseA[1] * glow) | 0,
+                    (baseA[2] * glow) | 0
+                  );
+                }
+              }
+              continue;
+            }
+
+            filled++;
+
+            let edge = 1.0;
+            const me = who[i];
+            for (let q = 0; q < 4; q++) {
+              const j =
+                q === 0 ? (x + 1 < cols ? i + 1 : -1) :
+                q === 1 ? (x > 0 ? i - 1 : -1) :
+                q === 2 ? (y + 1 < rows ? i + cols : -1) :
+                          (y > 0 ? i - cols : -1);
+              if (j < 0) continue;
+              const gap = depth[j] - d;
+              if (gap > 0.014 && who[j] && who[j] !== me && who[j] !== 98) {
+                edge = 0.22;
+                break;
+              }
+              if (gap > 0.055 && who[j] !== 98) {
+                edge = Math.min(edge, 0.48);
+              }
+            }
+
+            const s = lum[i];
+            const fog = 0.80 + 0.20 * clamp((d + 0.6) / 1.4, 0, 1);
+            const light = (0.56 + 0.70 * s) * fog * edge;
+            const shine = s > 0.92 ? (s - 0.92) * 1.5 : 0;
+
+            let r = Math.min(255, colR[i] * light + 255 * shine);
+            let g = Math.min(255, colG[i] * light + 255 * shine);
+            let b = Math.min(255, colB[i] * light + 255 * shine);
+
+            const sMask = secretMask[i];
+            const visGlow = revealMix * spiralVisibility;
+
+            if (sMask === 1) {
+              const shimmer = 0.90 + 0.14 * Math.sin(clock * 4.5 + x * 0.22 + y * 0.35);
+              r = lerp(r, 255 * shimmer, visGlow);
+              g = lerp(g, 232 * shimmer, visGlow);
+              b = lerp(b, 138 * shimmer, visGlow);
+            } else if (sMask === 2) {
+              const backGlow = 0.44 * visGlow;
+              const backCol = mix3(COL_GOLD, COL_AURORA_FOAM, 0.35);
+              r = lerp(r * 0.14, backCol[0] * backGlow, clamp(visGlow * 1.2, 0, 1));
+              g = lerp(g * 0.14, backCol[1] * backGlow, clamp(visGlow * 1.2, 0, 1));
+              b = lerp(b * 0.14, backCol[2] * backGlow, clamp(visGlow * 1.2, 0, 1));
+            } else if (sMask === 3) {
+              const dotGlow = 0.42 * visGlow;
+              r = lerp(r * 0.14, COL_AURORA_FOAM[0] * dotGlow, clamp(visGlow * 1.2, 0, 1));
+              g = lerp(g * 0.14, COL_AURORA_FOAM[1] * dotGlow, clamp(visGlow * 1.2, 0, 1));
+              b = lerp(b * 0.14, COL_AURORA_FOAM[2] * dotGlow, clamp(visGlow * 1.2, 0, 1));
+            } else if (sMask === 4) {
+              // Front-facing golden poem ribbon letter: bright champagne-gold shimmer
+              const wave = 0.88 + 0.16 * Math.sin(clock * 4.8 + x * 0.26 + y * 0.32);
+              r = Math.min(255, 255 * wave);
+              g = Math.min(255, 236 * wave);
+              b = Math.min(255, 148 * wave);
+            } else if (sMask === 5) {
+              // Front-facing satin golden ribbon border/fabric
+              const satin = 0.72 + 0.24 * Math.sin(clock * 3.6 + x * 0.35 - y * 0.22);
+              r = Math.min(255, 212 * satin);
+              g = Math.min(255, 144 * satin);
+              b = Math.min(255, 32 * satin);
+            } else if (sMask === 6) {
+              // Back-facing poem ribbon letter glowing behind the branches
+              r = 168 * 0.62;
+              g = 126 * 0.62;
+              b = 44 * 0.62;
+            } else if (sMask === 7) {
+              // Back-facing satin thread edge
+              r = 118 * 0.44;
+              g = 82 * 0.44;
+              b = 22 * 0.44;
+            } else if (revealMix > 0.001) {
+              // Restore warm tree radiance once solved so the golden ribbon wraps around a living tree
+              const baseKeep = isSolved ? lerp(0.13, 0.56, ribbonStretch) : 0.13;
+              const starKeep = isSolved ? lerp(0.42, 1.0, ribbonStretch) : 0.42;
+              const keepAlpha = me === 99 ? lerp(1.0, starKeep, revealMix) : lerp(1.0, baseKeep, revealMix);
+              r *= keepAlpha;
+              g *= keepAlpha;
+              b *= keepAlpha;
+            }
+
+            let glyph = over[i];
+            if (!glyph) {
+              const flick = (rnd[(i + tick * 131) % N] & 3) - 1.5;
+              glyph = 1 + clamp(Math.round(s * rampTop + flick), 0, rampTop);
+            }
+
+            blit(x, y, glyph, r | 0, g | 0, b | 0);
+          }
+        }
+
+        /* --- 7. Flying Poem Letters, Drag Trail & Celebration Spark Bursts --- */
+        updateFairyGuide(clock);
+
+        if (ribbonFlights.length > 0 && poemRibbonHelix.length > 1) {
+          const alive = [];
+          for (const fl of ribbonFlights) {
+            const age = clock - fl.t0 - fl.delay;
+            if (age < 0) {
+              alive.push(fl);
+              continue;
+            }
+            const u = age / fl.dur;
+            if (u >= 1.0) continue;
+            alive.push(fl);
+
+            const targetPt = sampleHelixAtArc(poemRibbonHelix, fl.arcTarget);
+            const targetProj = projectWorld(targetPt.x, targetPt.y, targetPt.z);
+            const e = ease(u);
+            const midX = (fl.startPx + targetProj.px) * 0.5 + fl.curveSide;
+            const midY = (fl.startPy + targetProj.py) * 0.5 - 24 * dpr;
+            const inv = 1 - e;
+            const px = inv * inv * fl.startPx + 2 * inv * e * midX + e * e * targetProj.px;
+            const py = inv * inv * fl.startPy + 2 * inv * e * midY + e * e * targetProj.py;
+
+            const cc = (px / cellW) | 0;
+            const rr = (py / cellH) | 0;
+            if (cc >= 0 && cc < cols && rr >= 0 && rr < rows) {
+              const glow = 0.85 + 0.15 * Math.sin(clock * 14 + fl.arcTarget * 20);
+              blit(cc, rr, gIdx(fl.ch), (255 * glow) | 0, (238 * glow) | 0, (148 * glow) | 0);
+            }
+          }
+          ribbonFlights = alive;
+        }
+
+        traceTrail = traceTrail.filter(pt => clock - pt.t < 0.52);
+        for (let i = 0; i < traceTrail.length; i++) {
+          const pt = traceTrail[i];
+          const age = clock - pt.t;
+          const fade = Math.pow(1 - age / 0.52, 1.5);
+          const cc = (pt.px / cellW) | 0;
+          const rr = (pt.py / cellH) | 0;
+          if (cc >= 0 && cc < cols && rr >= 0 && rr < rows) {
+            const rCol = mix3(COL_AURORA_FOAM, COL_GOLD, fade);
+            const tGlyph = fade > 0.72 ? gIdx('✦') : fade > 0.4 ? gIdx('~') : gIdx('·');
+            blit(
+              cc, rr, tGlyph,
+              (rCol[0] * fade) | 0,
+              (rCol[1] * fade) | 0,
+              (rCol[2] * fade) | 0
+            );
+          }
+        }
+
+        sparkBursts = sparkBursts.filter(sp => clock - sp.t0 < sp.dur);
+        for (const sp of sparkBursts) {
+          const u = clamp((clock - sp.t0) / sp.dur, 0, 1);
+          const fade = 1 - u;
+          const sx = sp.px + sp.vx * u;
+          const sy = sp.py + sp.vy * u;
+          const cc = (sx / cellW) | 0;
+          const rr = (sy / cellH) | 0;
+          if (cc >= 0 && cc < cols && rr >= 0 && rr < rows) {
+            blit(
+              cc, rr, gIdx(sp.ch),
+              (sp.col[0] * fade) | 0,
+              (sp.col[1] * fade) | 0,
+              (sp.col[2] * fade) | 0
+            );
+          }
+        }
+
+        /* --- 8. Pop "Buon Natale amore" Out of the Top Star --- */
+        if (isSolved && popAge >= 0) {
+          const starProj = projectWorld(0, STAR_Y, 0);
+          if (!starFinaleFired) {
+            starFinaleFired = true;
+            auroraPulseTime = clock;
+            auroraOriginWorld = [0, STAR_Y, 0];
+            emitSparks(starProj.px, starProj.py, 24, COL_GOLD, clock);
+            emitSparks(starProj.px, starProj.py, 14, COL_STAR_CORE, clock);
+            emitSparks(starProj.px, starProj.py, 12, COL_AURORA_FOAM, clock);
+            emitSparks(starProj.px, starProj.py, 10, COL_XMAS_RED, clock);
+            emitSparks(starProj.px, starProj.py, 10, COL_XMAS_GREEN, clock);
+          }
+
+          while (bannerJobs.length) bakeNextLetter();
+          starBannerEl.classList.add('visible');
+          drawStarBanner(clock, popAge, starProj.px, starProj.py);
+        } else if (starBannerEl.classList.contains('visible')) {
+          hideStarBanner();
+        }
+
+        ctx.putImageData(image, 0, 0);
+
+        stats.rot = ((Math.round((yaw * 180) / Math.PI) % 360) + 360) % 360;
+        stats.blooms = openBlooms;
+        stats.lights = activeLights;
+        stats.chars = filled;
+      }
+
+      /* =========================================================================
+         9. RESIZE, INTERACTION, EASTER EGG HIT-TESTING & MAIN LOOP
+         ========================================================================= */
+      function blit(col, row, glyph, r, g, b) {
+        const m = glyphs[glyph];
+        if (!m) return;
+        const x0 = col * cellW;
+        const y0 = row * cellH;
+        const xEnd = Math.min(cellW, W - x0);
+        const yEnd = Math.min(cellH, H - y0);
+
+        for (let yy = 0; yy < yEnd; yy++) {
+          let o = (y0 + yy) * W + x0;
+          let k = yy * cellW;
+          for (let xx = 0; xx < xEnd; xx++, o++, k++) {
+            const a = m[k];
+            if (!a) continue;
+            const q = 256 - a;
+            pixels[o] =
+              0xff000000 |
+              (((b * a + BG[2] * q) >> 8) << 16) |
+              (((g * a + BG[1] * q) >> 8) << 8) |
+              ((r * a + BG[0] * q) >> 8);
+          }
+        }
+      }
+
+      function resize() {
+        const box = canvas.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.round(box.width * dpr);
+        H = Math.round(box.height * dpr);
+        canvas.width = W;
+        canvas.height = H;
+
+        const cssCell = clamp(box.height / 145, 5.2, 8.5) + cellBump / dpr;
+        cellH = Math.max(7, Math.round(cssCell * dpr));
+        cellW = Math.max(5, Math.round(cellH * 0.6));
+
+        cols = Math.ceil(W / cellW);
+        rows = Math.ceil(H / cellH);
+        N = cols * rows;
+
+        depth = new Float32Array(N);
+        who = new Uint8Array(N);
+        colR = new Float32Array(N);
+        colG = new Float32Array(N);
+        colB = new Float32Array(N);
+        lum = new Float32Array(N);
+        over = new Uint8Array(N);
+        secretMask = new Uint8Array(N);
+        rnd = new Uint8Array(N);
+        for (let i = 0; i < N; i++) {
+          rnd[i] = Math.floor(Math.random() * 256);
+        }
+
+        image = ctx.createImageData(W, H);
+        pixels = new Uint32Array(image.data.buffer);
+        buildGlyphs();
+
+        const bar = document.getElementById('bar').offsetHeight * dpr;
+        usableH = H - bar;
+        baseScale = Math.min(usableH * 0.34, W * 0.42);
+        scale = baseScale;
+        cx = W * 0.5;
+        baseCy = usableH * 0.5 + baseScale * 0.08;
+        cy = baseCy;
+
+        buildScene();
+        measureOpenBand();
+        layoutStarBanner();
+      }
+
+      riddleCloseEl.addEventListener('click', e => {
+        e.stopPropagation();
+        closeRiddleCard();
+      });
+
+      replayBtn.addEventListener('click', () => {
+        time = 0.0;
+        paused = false;
+        reduced = false;
+        dragYaw = 0;
+        dragPitch = 0;
+        resetEasterEgg();
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'r' || e.key === 'R') {
+          time = 0.0;
+          paused = false;
+          reduced = false;
+          dragYaw = 0;
+          dragPitch = 0;
+          resetEasterEgg();
+        }
+      });
+
+      function placeChunkInSlot(chunkId, fromSlot, targetSlot) {
+        if (lockedSlots.has(targetSlot) || fromSlot === targetSlot) return;
+        const clockNow = performance.now() / 1000;
+        const existingChunkId = slotAssignments[targetSlot];
+
+        slotAssignments[targetSlot] = chunkId;
+        let swappedToSlot = -1;
+
+        if (existingChunkId >= 0) {
+          if (fromSlot >= 0) {
+            slotAssignments[fromSlot] = existingChunkId;
+            swappedToSlot = fromSlot;
+          }
+        } else if (fromSlot >= 0) {
+          slotAssignments[fromSlot] = -1;
+        }
+
+        const isCorrect = chunkId === targetSlot;
+        if (isCorrect) {
+          lockedSlots.add(targetSlot);
+          auroraPulseTime = clockNow;
+          if (activeRiddleSlot === targetSlot) {
+            closeRiddleCard();
+          }
+        }
+
+        if (swappedToSlot >= 0 && existingChunkId === swappedToSlot) {
+          lockedSlots.add(swappedToSlot);
+          auroraPulseTime = clockNow;
+          if (activeRiddleSlot === swappedToSlot) {
+            closeRiddleCard();
+          }
+        }
+
+        const justSolved = lockedSlots.size === POEM_BLANKS.length;
+        renderPoemOverlay();
+
+        // Emit spark bursts directly over the newly locked slot elements
+        const targetEl = poemOverlayEl.querySelector(`.poem-slot[data-slot-idx="${targetSlot}"]`);
+        if (isCorrect) {
+          emitSparksFromElement(targetEl, 14, COL_GOLD, clockNow);
+          emitSparksFromElement(targetEl, 8, COL_AURORA_FOAM, clockNow);
+        } else {
+          emitSparksFromElement(targetEl, 6, COL_AURORA_FOAM, clockNow);
+        }
+
+        if (swappedToSlot >= 0 && existingChunkId === swappedToSlot) {
+          const swappedEl = poemOverlayEl.querySelector(`.poem-slot[data-slot-idx="${swappedToSlot}"]`);
+          emitSparksFromElement(swappedEl, 14, COL_GOLD, clockNow);
+        }
+
+        if (justSolved) {
+          // Snapshot DOM character coordinates before hiding the top card
+          capturePoemFlights(clockNow);
+          closeRiddleCard();
+          eggStage = 'solved';
+          stageStartTime = clockNow;
+          auroraPulseTime = clockNow;
+          starFinaleFired = false;
+          poemOverlayEl.classList.add('solved');
+          poemOverlayEl.querySelectorAll('.poem-slot').forEach(el => {
+            emitSparksFromElement(el, 6, COL_GOLD, clockNow);
+          });
+          updatePoemProgress();
+        }
+      }
+
+      function findTurquoiseHit(tapX, tapY) {
+        const rect = canvas.getBoundingClientRect();
+        const pxCanvas = (tapX - rect.left) * dpr;
+        const pyCanvas = (tapY - rect.top) * dpr;
+        const hitRadius = Math.max(26 * dpr, scale * 0.085);
+
+        let best = null;
+        let bestDist = hitRadius;
+
+        for (const m of lilies) {
+          if (!m.isTurquoise) continue;
+          const bloom = ease((time - m.bloomT0) / 2.25);
+          if (bloom < 0.35) continue;
+
+          const p = projectWorld(m.C[0], m.C[1], m.C[2]);
+          const dist = Math.hypot(pxCanvas - p.px, pyCanvas - p.py);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = m;
+          }
+        }
+        return best;
+      }
+
+      canvas.addEventListener('pointerdown', e => {
+        px0 = e.clientX;
+        py0 = e.clientY;
+        downX = e.clientX;
+        downY = e.clientY;
+        dragging = true;
+        canvas.classList.add('dragging');
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (dragging) {
+          dragYaw += (e.clientX - px0) * 0.0065;
+          dragPitch = clamp(dragPitch + (e.clientY - py0) * 0.0045, -0.45, 0.55);
+          px0 = e.clientX;
+          py0 = e.clientY;
+        } else {
+          const hit = findTurquoiseHit(e.clientX, e.clientY);
+          canvas.classList.toggle('pointer', Boolean(hit));
+        }
+      });
+
+      const endDrag = e => {
+        const cancelled = e && e.type === 'pointercancel';
+        if (dragging && !cancelled && e && typeof e.clientX === 'number') {
+          const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+          if (moved < 9) {
+            const hit = findTurquoiseHit(e.clientX, e.clientY);
+            if (hit) {
+              const nowSec = performance.now() / 1000;
+              auroraPulseTime = nowSec;
+              auroraOriginWorld = [hit.C[0], hit.C[1], hit.C[2]];
+              if (activatedTurquoise.size < TURQUOISE_INDICES.size) {
+                activatedTurquoise.add(hit.k);
+                if (activatedTurquoise.size === TURQUOISE_INDICES.size) {
+                  triggerRiddleUnlock(nowSec);
+                }
+              }
+            }
+          }
+        }
+        dragging = false;
+        canvas.classList.remove('dragging');
+      };
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastNow) / 1000 || 0);
+        lastNow = now;
+
+        if (!paused && !reduced) {
+          time += dt;
+          if (eggStage !== 'locked' && time > T_DISSOLVE - 0.5) {
+            time = 13.5;
+          } else if (time > T_END) {
+            time = 0.0;
+          }
+        }
+
+        // Sculpt the finale letters one per frame while the poem is being solved
+        if (eggStage !== 'locked' && bannerJobs.length) bakeNextLetter();
+
+        const t0 = performance.now();
+        render(time);
+        const frameMs = performance.now() - t0;
+
+        if (!paused) {
+          slow = slow * 0.94 + frameMs * 0.06;
+          seen++;
+          if (seen > 45 && slow > 28 && cellBump < 3) {
+            cellBump++;
+            seen = 0;
+            slow = 0;
+            resize();
+          }
+        }
+
+        if (eggStage === 'spiral') {
+          riddlePanelEl.innerHTML = `✦ <b>Buon Natale amore</b> · la spirale sta per svelare un segreto...`;
+          riddlePanelEl.classList.add('visible');
+        } else {
+          riddlePanelEl.classList.remove('visible');
+        }
+
+        // Keep the activation prompt visible until all three turquoise blooms are tapped
+        guideEl.classList.toggle('hidden', eggStage !== 'locked');
+
+        requestAnimationFrame(loop);
+      }
+
+      new ResizeObserver(resize).observe(canvas);
+      new ResizeObserver(measureOpenBand).observe(riddleCardEl);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        reduced = true;
+        time = 13.5;
+      }
+
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
