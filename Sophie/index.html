@@ -1843,7 +1843,7 @@
       let fairyDoneBurst = false;
 
       /* =========================================================================
-         8b. "BUON NATALE AMORE": ENGRAVED RED ROMAN CAPITALS WITH A GREEN GLOW
+         8b. "BUON NATALE AMORE": ENGRAVED RED ROMAN CAPITALS WITH HINTS OF TURQUOISE
          ========================================================================= */
       // Outlines from Cinzel Bold (SIL Open Font License), 1000 units per em, y pointing down.
       // Tall initials with tight, optically spaced capitals, like a classic film title.
@@ -1945,7 +1945,7 @@
         return c;
       };
 
-      // Sculpt one letter: a softly chiselled red face, its dark edge, and a green halo
+      // Sculpt one letter: a softly chiselled red face, its dark edge, and a turquoise halo
       function bakeLetter(letter, em) {
         const pad = Math.ceil(TITLE_PAD * em);
         const w = Math.ceil(((letter.x1 - letter.x0) / 1000) * em) + pad * 2;
@@ -2004,7 +2004,7 @@
           return c;
         };
 
-        // Christmas-green halo: a wide soft bloom plus a tighter, brighter aura
+        // Turquoise halo, matching the three flowers: a faint bloom plus a fine aura
         const margin = Math.ceil(TITLE_GLOW * em);
         const glow = newLayer(w + margin * 2, h + margin * 2);
         const gc = glow.getContext('2d');
@@ -2014,9 +2014,8 @@
           gc.shadowOffsetX = 4000;
           for (let k = 0; k < times; k++) gc.drawImage(maskCtx.canvas, margin - 4000, margin);
         };
-        bloom('rgba(0,138,56,0.95)', 0.52, 2);
-        bloom('rgba(6,176,70,0.95)', 0.22, 2);
-        bloom('rgba(38,226,100,1)', 0.075, 2);
+        bloom('rgba(24,217,184,0.55)', 0.32, 1);
+        bloom('rgba(70,240,210,0.95)', 0.09, 1);
 
         return { w, h, pad, margin, face, glow, edge: tint('#4a0210'), sheen: tint('#ffd9d4') };
       }
@@ -2118,10 +2117,11 @@
         const place = (p, dy) => c.setTransform(p.size, 0, 0, p.size, p.x, p.y + dy * p.size);
         const up = p => -(p.s.pad + TITLE_CAP * em);
 
-        const breath = reduced ? 0.9 : 0.86 + 0.14 * Math.sin(clock * 1.5);
         for (const p of poses) {
           place(p, 0);
-          c.globalAlpha = p.alpha * breath * (0.6 + 0.4 * p.settled);
+          // Only a hint: the glow wanders, brightening a few letters while the others stay almost dark
+          const drift = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(p.it.order * 4.2 - clock * 0.8);
+          c.globalAlpha = p.alpha * (0.16 + 0.84 * drift * drift);
           c.drawImage(p.s.glow, -p.s.w / 2 - p.s.margin, up(p) - p.s.margin);
         }
         const slices = Math.max(2, Math.round((TITLE_DEPTH * em) / dpr));
@@ -2152,7 +2152,7 @@
           g.globalCompositeOperation = 'copy';
           const band = g.createLinearGradient(mid - width, 0, mid + width, 0);
           for (let k = 0; k <= 8; k++) {
-            band.addColorStop(k / 8, `rgba(255,217,212,${(0.42 * Math.pow(Math.sin((k / 8) * Math.PI), 2)).toFixed(3)})`);
+            band.addColorStop(k / 8, `rgba(255,217,212,${(0.28 * Math.pow(Math.sin((k / 8) * Math.PI), 2)).toFixed(3)})`);
           }
           g.fillStyle = band;
           g.fillRect(0, 0, g.canvas.width, g.canvas.height);
